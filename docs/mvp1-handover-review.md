@@ -46,6 +46,12 @@ The attached file refers to a separate original Canvas booking-flow/pricing docu
 
 The logo/hero release does not mark these outstanding functional requirements complete. Existing critical guards should remain until a coordinated implementation replaces them; for example, removing an interview checkbox alone would leave database approval/activation blocked.
 
+## Release validation
+
+Application commit `34705f04eb6d5f7ce92b3b76644fca2add67ff0c` is live at `https://www.vacaynanny.net` in Vercel deployment `dpl_F4kj16cp1AgxP5epdb25eUryvNQf`. Local lint, TypeScript and production build passed, along with 70 unit tests and 69 browser tests. Four final targeted asset/slideshow cases also passed after checking the single favicon route. The [independent verification run](https://github.com/leux24g/VacayNanny/actions/runs/46311981312) passed both jobs on that exact application commit: lint, TypeScript, production build, 70 unit tests, 39 real local Supabase integration tests and 69 browser tests.
+
+Live read-only checks verified the v2 logo on five public/auth/application routes, the complete photograph at widths 320, 390, 768, 1024, 1440 and 2560px, seven deployed assets byte for byte against their local sources, matching sharing metadata and healthy database/worker/queue/email configuration. There were no browser JavaScript errors or horizontal overflow. These checks do not exercise the outstanding functional reports above and created no customer records or messages.
+
 ## Evidence pointers
 
 - Shared identity: `components/BrandLogo.tsx`, `lib/application-email-templates.ts`, `public/brand/v2/README.md`.

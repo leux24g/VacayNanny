@@ -1,6 +1,16 @@
-# Database readiness | 26 November 2026
+# Database readiness | 30 November 2026
 
-The refreshed application is live at `https://www.vacaynanny.net`, using the existing VacayNanny Supabase project (`eejvcawtqkpucqgsaqzp`). No second hosted project was created. Application commit `8514c7c954ef87ff6631e13760c089f9cd852996` was deployed to Vercel production as `dpl_Amvmd2o35krUmK7EDep93NWNhNHh`.
+The refreshed application is live at `https://www.vacaynanny.net`, using the existing VacayNanny Supabase project (`eejvcawtqkpucqgsaqzp`). No second hosted project was created. Application commit `34705f04eb6d5f7ce92b3b76644fca2add67ff0c` was deployed to Vercel production as `dpl_F4kj16cp1AgxP5epdb25eUryvNQf`.
+
+## Supplied sun identity, complete hero and handover review | 30 November
+
+The owner's original smiling-sun PNG replaces the earlier v1 identity in public, portal, application and administrator headers, the footer, email headers and browser/home-screen icons. The supplied 512px master is preserved byte for byte; SVG wordmarks embed it alongside the existing outlined lettering. The downloadable v2 asset pack includes a 2048px mark, 2400px wordmarks and favicon sizes. Enlargement does not add detail beyond the original. The preceding v1 identity remains archived.
+
+The supplied 1554 × 1012 landscape hero replaces the previous portrait source. Its photographic arch, both parents, both children and nanny fit on desktop and mobile; framing removes only the empty left canvas margin. The caption now sits below the picture. The same complete source is used for sharing metadata.
+
+The seven-page [MVP1 handover review](mvp1-handover-review.md) maps every reported requirement to current source evidence and next actions. This visual release does not implement the outstanding functional requirements, including owner-only financial permissions, document-based review without mandatory routine interviews, strict check-out ordering and a shared Standard/Specialist childcare flow. Reported follow-up and signed-PDF failures still require controlled reproduction. No production test accounts, customer messages, payment charges, schema or environment changes were introduced by this release.
+
+The [independent verification run](https://github.com/leux24g/VacayNanny/actions/runs/46311981312) passed both jobs on the deployed application commit: lint, TypeScript, production build, 70 unit tests, 39 real local database integration tests and 69 browser tests. Local checks also passed, including four final targeted asset/slideshow cases. Live checks verified the v2 logo on five routes, complete hero framing at six widths from 320 to 2560px, seven individual assets and the downloadable asset pack byte for byte, sharing metadata and healthy database/worker/queue/email configuration. No browser JavaScript errors or horizontal overflow were found. Evidence is under ignored `artifacts/handover-brand-review/`.
 
 ## Calendar navigation, form spacing and custom destinations | 26 November
 
@@ -24,9 +34,9 @@ Live verification passed on the production custom domain: ten public routes have
 
 The [independent verification run](https://github.com/leux24g/VacayNanny/actions/runs/45704926018) passed on the deployed application commit: 68 unit tests, 39 real database integration tests and 62 browser tests, plus lint, TypeScript and the production build.
 
-## Approved logo rollout — 25 November
+## Earlier logo rollout, superseded by v2 — 25 November
 
-The approved Sunshine & Care identity is used in shared navigation, the footer, the nanny application and submitted screen, and the administrator workspace. Both family and nanny portals inherit the same header. SVG lettering is outlined and the image has an accessible name. Responsive sizes preserve the menu and booking control at 320px.
+The earlier Sunshine & Care identity was used in shared navigation, the footer, the nanny application and submitted screen, and the administrator workspace. It is superseded by the owner-supplied sun above. Both family and nanny portals inherit the same header. SVG lettering is outlined and the image has an accessible name. Responsive sizes preserve the menu and booking control at 320px.
 
 Application, booking and verification emails use the matching transparent PNG through a shared HTML helper with an absolute public URL and brand-name alternative text. The local email previews render at phone width; this check sends no customer messages.
 
