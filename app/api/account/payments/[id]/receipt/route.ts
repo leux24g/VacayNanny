@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentProfile, profileOwnsBooking } from '@/lib/auth'
+import { isWorkspaceOwner } from '@/lib/admin-permissions'
 import { createServerClient } from '@/lib/supabase/service'
 import { formatKes } from '@/lib/constants'
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const profile = await getCurrentProfile()
   if (!profile) return new NextResponse('Sign in to download your payment record.', { status:401 })
+  if (profile.role === 'admin' && !isWorkspaceOwner(profile)) return new NextResponse('Owner access is required for payment records.', { status:403 })
   try {
     const { id } = await params, db = createServerClient()
     const payment = await db.from('payment_attempts').select('id,booking_id,reference,amount_subunit,currency,status,channel,paid_at').eq('id',id).maybeSingle()

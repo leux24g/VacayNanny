@@ -8,6 +8,7 @@ test('general administrators have no financial or team workspace and owner-only 
   await expect(page.getByRole('button',{name:/^Payments/})).toHaveCount(0)
   await expect(page.getByRole('button',{name:/^Accounts/})).toHaveCount(0)
   expect((await page.request.get('/api/admin/team')).status()).toBe(403)
+  expect((await page.request.get('/api/account/payments/11111111-1111-4111-8111-111111111111/receipt')).status()).toBe(403)
   await page.getByRole('navigation',{name:'Operations'}).getByRole('button',{name:/^Bookings/}).click();await expect(page.locator('.ops-content')).not.toContainText('KES 4,400')
  }finally{await page.request.get('http://127.0.0.1:4748/__owner-fixture?enabled=1')}
 })
