@@ -100,4 +100,11 @@ test('official replies are attributable, create one durable job per request and 
  const first=await db.rpc('queue_enquiry_reply',body),second=await db.rpc('queue_enquiry_reply',body);assert.ifError(first.error);assert.ifError(second.error);assert.equal(first.data,second.data);notices.push('enquiry-reply:'+first.data)
  const rows=await db.from('enquiry_correspondence').select('actor_id,subject,body,job_id').eq('source_id',id);assert.equal(rows.data!.length,1);assert.equal(rows.data![0].actor_id,staff);assert.ok(rows.data![0].job_id)
  assert.ok((await staffClient.from('enquiry_correspondence').select('*')).error)
+ // The scheduled 30-day job cleanup must retain the conversation and remain runnable.
+ const old=new Date(Date.now()-31*86400000).toISOString()
+ assert.ifError((await db.from('enquiry_correspondence').update({accepted_at:old}).eq('id',first.data)).error)
+ assert.ifError((await db.from('workflow_jobs').update({status:'completed',completed_at:old}).eq('id',rows.data![0].job_id)).error)
+ assert.ifError((await db.rpc('run_workflow_automation')).error)
+ const retained=await db.from('enquiry_correspondence').select('body,job_id,accepted_at').eq('id',first.data).single()
+ assert.ifError(retained.error);assert.equal(retained.data!.job_id,null);assert.equal(retained.data!.body,body.p_body);assert.ok(retained.data!.accepted_at)
 })
