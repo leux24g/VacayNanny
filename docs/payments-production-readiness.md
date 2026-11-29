@@ -1,6 +1,6 @@
 # Production payments verification | 30 November 2026
 
-Online collection is already configured for production at `https://www.vacaynanny.net`. This review required no mode switch, credential replacement, schema change or application redeployment. The active Vercel deployment is `dpl_F4kj16cp1AgxP5epdb25eUryvNQf`, application commit `34705f04eb6d5f7ce92b3b76644fca2add67ff0c`.
+Online collection is configured for production at `https://www.vacaynanny.net`. Rechecked after the completed MVP1 release: deployment `dpl_EQDNffmix8uKg9Z1VidXpXnVDPQJ`, application `5b0c203db52fb1fe69579833091656f37b00742e`. Paystack mode and merchant credentials remain unchanged; the coordinated MVP1 migrations add owner-only financial access and operational workflows.
 
 ## Verified against the live services
 

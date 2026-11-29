@@ -40,7 +40,7 @@ Regression coverage includes agreement-gated account creation, immutable private
 
 ## MVP1 workflow and permissions release
 
-Apply `20261129215558_mvp1_workflows_and_permissions_1.sql`, `20261129215559_mvp1_workflows_and_permissions_2.sql` , `20261129220403_mvp1_child_age_details.sql` and `20261129223833_mvp1_correspondence_retention.sql` after the previous operations release. The enum/schema phase commits before the function phase. Bootstrap the explicitly selected verified owner through the service-only owner RPC; never infer ownership from editable user metadata. General admins cannot remove the owner or gain financial access.
+Apply `20261129215558_mvp1_workflows_and_permissions_1.sql`, `20261129215559_mvp1_workflows_and_permissions_2.sql`, `20261129220403_mvp1_child_age_details.sql` and `20261129223833_mvp1_correspondence_retention.sql` after the previous operations release. The enum/schema phase commits before the function phase. Bootstrap the explicitly selected verified owner through the service-only owner RPC; never infer ownership from editable user metadata. General admins cannot remove the owner or gain financial access.
 
 Routine interviews are removed for every tier. Approval records document/reference checks and leaves the nanny pending activation. A completed signed PDF may be staged before approval; the owner reviews its payout/signature content after approval. All other activation gates remain. Saved exceptional interviews require a material reason.
 

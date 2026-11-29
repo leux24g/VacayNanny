@@ -136,3 +136,22 @@ Cloudflare blocked automated completion of Paystack's hosted payment form. Test 
 Relevant advisor references: [internal function permissions](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), [function search paths](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable), [RLS without client policies](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
 
 Production uses webhook `https://www.vacaynanny.net/api/payments/webhook/prod` and callback `https://www.vacaynanny.net/payments/return/prod`. The app supplies the callback when initializing checkout. Test mode uses the corresponding `/uat` routes only in an isolated deployment/test database; no separate hosted UAT is required or provisioned. Unprefixed Paystack keys always mean UAT; `PROD_` keys always mean live payments. The selected mode rejects the other environment's endpoints and provider transaction domain. Next.js can stream the inactive callback's not-found page with an initial HTTP 200; it renders the not-found screen and does not reconcile a payment.
+
+## Completed MVP1 release | 30 November 2026
+
+Application `5b0c203db52fb1fe69579833091656f37b00742e` is deployed as `dpl_EQDNffmix8uKg9Z1VidXpXnVDPQJ`. The [exact-commit independent run](https://github.com/leux24g/VacayNanny/actions/runs/46318966531) passed both verification jobs: 75 unit, 46 real database/Auth/Storage integration and 77 browser tests, plus lint, TypeScript, email previews and production build. All six authentication browser cases passed locally, including delayed browser scripts; the full local browser run's slow-hydration recovery failure was reproduced and fixed before this independent green run.
+
+Applied migrations:
+
+- `20261129215558_mvp1_workflows_and_permissions_1.sql`
+- `20261129215559_mvp1_workflows_and_permissions_2.sql`
+- `20261129220403_mvp1_child_age_details.sql`
+- `20261129223833_mvp1_correspondence_retention.sql`
+
+The enum/schema phase committed before its functions. The selected existing verified owner, Caroline Wanjiku Maina, is the sole active owner; the second administrator retains active general access. Hosted verification recognised the owner's existing verified session, denied anonymous reads of all three new private tables and checked eight private workflow RPCs against browser execution. Core counts remain 12 Auth users, 8 profiles, 5 nannies, 1 booking and zero fabricated agreement acceptances.
+
+A fresh encrypted backup, its checksum and an isolated restoration of all 66 original tables and one Storage file passed before migration. The local security advisor reported no issues. Hosted advisor notices for the five deliberately callable current-session policy helpers (`current_role`, `has_email_otp_session`, `is_admin`, `is_owner`, `staff_permissions`) were reviewed: fixed search paths and current verified-caller checks are intentional; privileged workflow functions remain service-only. The existing disabled compromised-password setting remains a separate Auth/plan hardening item. No new broad table/RPC grants were added to resolve diagnostic permission errors.
+
+Production SMTP From and Reply-To both use the official mailbox. Live route/asset/auth/health checks passed, and Paystack PROD mode, enabled `charge.success` endpoint, provider ping, valid/invalid signature handling and inactive test endpoint were rechecked without charging money. Queue health and scheduled worker evidence are retained privately under `artifacts/mvp1-completion/`. No real customer forms, staff invitations or applications were submitted for smoke testing.
+
+The owner excluded a separate hosted UAT environment. Existing nannies still provide their own coverage and legal evidence; specialist childcare uses the approved assessment/manual-quote workflow until fixed rules are supplied. The [acceptance matrix](mvp1-handover-review.md) supersedes the earlier list of unimplemented handover items.
