@@ -48,13 +48,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_KE',
     images: [
-      { url: '/images/holiday-coast.jpg', alt: 'Family time beside the sea' },
+      { url: '/images/hero/family-complete.jpg', width:1554, height:1012, alt: 'Parents, two children and a nanny beside the sea' },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'VacayNanny | A holiday that feels like a holiday',
-    images: ['/images/holiday-coast.jpg'],
+    images: ['/images/hero/family-complete.jpg'],
   },
 }
 

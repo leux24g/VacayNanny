@@ -8,7 +8,7 @@ export default function BrandLogo({
 }) {
   return (
     <Image
-      src="/brand/v1/vacaynanny-logo.svg"
+      src="/brand/v2/vacaynanny-logo.svg"
       alt="VacayNanny"
       width={665}
       height={160}

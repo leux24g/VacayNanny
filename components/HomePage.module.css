@@ -94,18 +94,20 @@
   position: relative;
   margin: 25px 30px 30px 0;
   min-width: 0;
-  border-radius: 47% 47% 3px 3px;
+  align-self:center;
+}
+.heroFrame {
+  position:relative;
+  /* The supplied canvas has 400px of empty left margin. Keep the entire photo,
+     including both children and the nanny, within the frame at every width. */
+  aspect-ratio:1154/1012;
+  overflow:hidden;
 }
 .imageCaption {
-  position: absolute;
-  bottom: 78px;
-  left: -28px;
-  padding: 18px 25px;
-  background: var(--bg);
+  margin-top:12px;
+  padding:0 12px;
   font-family: var(--font-playfair), Georgia, serif;
   font-size: 1rem;
-  transform: rotate(-3deg);
-  box-shadow: 0 8px 25px #17324d0a;
 }
 .wave {
   position: absolute;
@@ -601,12 +603,9 @@
     margin-top: 26px;
   }
   .heroImage {
-    min-height: 440px;
     margin: 5px 6% 35px;
-    border-radius: 44% 44% 4px 4px;
   }
   .imageCaption {
-    left: -8px;
     font-size: 0.9rem;
   }
   .searchSection {

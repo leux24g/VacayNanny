@@ -1,5 +1,7 @@
 # VacayNanny: Sunshine & Care
 
+Archived identity. The supplied sun artwork in [v2](../v2/README.md) supersedes these assets as of 30 November 2026. Active website, email and favicon references use v2.
+
 The coral sun represents holidays and warmth. Two navy figures represent a caregiver and child. Their shared cradle forms a soft V, connecting the symbol to VacayNanny. The abstract figures are deliberately inclusive and have no facial or clothing details.
 
 ## Files

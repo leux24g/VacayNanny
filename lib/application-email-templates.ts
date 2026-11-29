@@ -11,7 +11,7 @@ export function escapeHtml(value: string) {
 }
 
 export function emailLogo() {
-  return `<img src="${escapeHtml(siteUrl('/brand/v1/vacaynanny-logo.png'))}" alt="VacayNanny" width="200" height="48" style="display:block;width:200px;max-width:100%;height:auto;border:0;outline:none;">`
+  return `<img src="${escapeHtml(siteUrl('/brand/v2/vacaynanny-logo.png'))}" alt="VacayNanny" width="200" height="48" style="display:block;width:200px;max-width:100%;height:auto;border:0;outline:none;">`
 }
 
 const agreementIntroduction =

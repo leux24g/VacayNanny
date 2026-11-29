@@ -15,7 +15,7 @@ test('decorative photos stay still and have no Pause control',async({page})=>{
  }
 })
 test('a missing decorative photo uses the next available source without introducing motion controls',async({page})=>{
- await page.route(url=>url.pathname==='/_next/image' && url.searchParams.get('url')==='/images/slides/family-beach.webp',route=>route.abort())
+ await page.route(url=>url.pathname==='/_next/image' && url.searchParams.get('url')==='/images/hero/family-complete.jpg',route=>route.abort())
  await page.goto('/')
  const photo=page.getByRole('group',{name:'Family holiday moments'})
  await expect(photo.locator('img')).toHaveAttribute('src',/family-garden/)

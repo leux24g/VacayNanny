@@ -115,12 +115,14 @@ export default function HomePage({
             </div>
           </div>
           <div className={styles.heroImage}>
-            <ImageSlideshow
-              slides={familySlides}
-              label="Family holiday moments"
-              sizes="(max-width: 760px) 100vw, 54vw"
-              priority
-            />
+            <div className={styles.heroFrame}>
+              <ImageSlideshow
+                slides={familySlides}
+                label="Family holiday moments"
+                sizes="(max-width: 760px) 100vw, 54vw"
+                priority
+              />
+            </div>
             <div className={styles.imageCaption}>
               More together time. More you time.
             </div>
