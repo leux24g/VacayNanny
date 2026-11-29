@@ -32,7 +32,7 @@ export function emailSettings(
       env.EMAIL_REPLY_TO?.trim() ||
       env.RESEND_REPLY_TO_EMAIL?.trim() ||
       user ||
-      'hello@vacaynanny.net',
+      'vacaynannybookings@gmail.com',
     apiKey: env.RESEND_API_KEY?.trim() || undefined,
     smtp: {
       host,

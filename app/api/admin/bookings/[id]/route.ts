@@ -1,3 +1,4 @@
+import {isWorkspaceOwner, operationalRecord} from '@/lib/admin-permissions'
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentProfile } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/service'
@@ -31,6 +32,7 @@ export async function PATCH(
       verifiedEmail: profile.emailConfirmed ? profile.email : null,
     }
     const action = String(body.action || '')
+    if(action==='refund_replacement' && !isWorkspaceOwner(profile)) return NextResponse.json({error:'Only the owner can authorise a refund.'},{status:403})
     if (action === 'auto_match') {
       const result = await applyBookingMutation(
         supabase,
@@ -40,7 +42,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -53,7 +55,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -66,7 +68,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -85,7 +87,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -102,7 +104,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,isWorkspaceOwner(profile)),
         event: result.event,
       })
     }

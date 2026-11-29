@@ -16,7 +16,7 @@ async function chooseMonth(calendar: Locator, year: string, month: string) {
 }
 const day = (calendar: Locator, date: string) => calendar.locator(`[data-day="${date}"] button`)
 
-test('homepage calendar handles date limits, same-day care, clear and readable hover states', async ({ page }, info) => {
+test('homepage calendar handles date limits, strict check-out ordering, clear and readable hover states', async ({ page }, info) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Open calendar for arrival date', exact: true }).click()
   const calendar = page.getByRole('dialog', { name: 'Choose arrival date', exact: true })
@@ -33,8 +33,9 @@ test('homepage calendar handles date limits, same-day care, clear and readable h
   await page.getByRole('button', { name: 'Open calendar for departure date', exact: true }).click()
   const departure = page.getByRole('dialog', { name: 'Choose departure date' })
   await expect(day(departure, '2027-06-09')).toBeDisabled()
-  await day(departure, '2027-06-10').click()
-  await expect(page.getByLabel('Departure', { exact: true })).toHaveValue('2027-06-10')
+  await expect(day(departure, '2027-06-10')).toBeDisabled()
+  await day(departure, '2027-06-11').click()
+  await expect(page.getByLabel('Departure', { exact: true })).toHaveValue('2027-06-11')
   await page.getByRole('button', { name: 'Open calendar for arrival date', exact: true }).click()
   await day(calendar, '2027-06-12').click()
   await expect(page.getByLabel('Departure', { exact: true })).toHaveValue('')
@@ -45,7 +46,7 @@ test('homepage calendar handles date limits, same-day care, clear and readable h
 
 test('keyboard navigation and Escape close the calendar without closing the booking form', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Start a booking' }).first().click()
+  await page.getByRole('button', { name: 'Book a nanny' }).first().click()
   const booking = page.getByRole('dialog', { name: 'Request a nanny' })
   const input = booking.getByLabel('Check-in Date', { exact: true })
   await input.fill('2027-06-10')
@@ -101,13 +102,13 @@ test('mobile touch calendar fits the viewport, dismisses outside and preserves d
     expect(box!.y + box!.height).toBeLessThanOrEqual(728)
     await day(calendar, '2027-06-10').tap()
     await expect(input).toHaveValue('2027-06-10')
-    await page.getByLabel('Check-out', { exact: true }).fill('2027-06-10')
+    await page.getByLabel('Check-out', { exact: true }).fill('2027-06-11')
     await page.getByRole('button', { name: 'Open calendar for check-in date', exact: true }).tap()
     await page.getByRole('heading', { level: 1 }).tap()
     await expect(calendar).toBeHidden()
     await page.getByRole('button', { name: 'Show my matches', exact: true }).tap()
     await expect(page).toHaveURL(/checkIn=2027-06-10/)
-    await expect(page).toHaveURL(/checkOut=2027-06-10/)
+    await expect(page).toHaveURL(/checkOut=2027-06-11/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   } finally { await context.close() }
 })
@@ -122,14 +123,14 @@ test('rescheduling uses the shared calendar and sends selected dates through the
   await chooseMonth(calendar, '2027', '5')
   await day(calendar, '2027-06-10').click()
   await page.getByRole('button', { name: 'Open calendar for new check-out date', exact: true }).click()
-  await day(page.getByRole('dialog', { name: 'Choose new check-out date' }), '2027-06-10').click()
+  await day(page.getByRole('dialog', { name: 'Choose new check-out date' }), '2027-06-11').click()
   let submitted: Record<string, unknown> | undefined
   await page.route('**/api/booking/*', async route => {
     submitted = route.request().postDataJSON()
     await route.fulfill({ status: 503, json: { error: 'Local test save failure' } })
   })
   await page.getByRole('button', { name: 'Save dates', exact: true }).click()
-  await expect.poll(() => submitted).toMatchObject({ action: 'reschedule', checkIn: '2027-06-10', checkOut: '2027-06-10' })
+  await expect.poll(() => submitted).toMatchObject({ action: 'reschedule', checkIn: '2027-06-10', checkOut: '2027-06-11' })
 })
 
 test('interview calendar drafts date and EAT time before an explicit apply or save', async ({ page }, info) => {
@@ -137,6 +138,8 @@ test('interview calendar drafts date and EAT time before an explicit apply or sa
   await enterEmailCode(page, 'operator@example.test')
   await expect(page).toHaveURL('/admin')
   await page.goto('/admin/applications/66666666-6666-4666-8666-666666666666')
+  await page.getByText('Exceptional interview only',{exact:true}).click()
+  await page.getByLabel('Reason an exceptional interview is needed',{exact:true}).fill('Clarify a material inconsistency in the references.')
   const trigger = page.getByRole('button', { name: 'Open calendar for interview date and time', exact: true })
   await trigger.click()
   const calendar = page.getByRole('dialog', { name: 'Choose interview date and time', exact: true })

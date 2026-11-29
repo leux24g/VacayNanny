@@ -43,6 +43,7 @@ export default function CareEnquiryView({
     <article className="form-card care-enquiry">
       <p className="eyebrow">Specialist care</p>
       <h2>{enquiry.care_service}</h2>
+      {enquiry.childcare_details&&<details className="padded-disclosure"><summary>Your childcare request</summary><p>Destination: {String(enquiry.childcare_details.destination||'')}</p><p>Children: {String(enquiry.childcare_details.childrenCount||'')} · Ages: {String(enquiry.childcare_details.childrenAges||'')} · Nannies requested: {String(enquiry.childcare_details.nanniesNeeded||'')}</p>{!!enquiry.childcare_details.support&&<dl>{Object.entries(enquiry.childcare_details.support as Record<string,unknown>).filter(([,v])=>v!==''&&v!==false).map(([key,value])=><div key={key}><dt>{key.replace(/([A-Z])/g,' $1')}</dt><dd>{Array.isArray(value)?value.join(', '):String(value)}</dd></div>)}</dl>}</details>}
       <p>
         Status: <strong>{enquiry.care_status}</strong>
       </p>

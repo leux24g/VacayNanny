@@ -10,8 +10,8 @@ import CareIcon from '@/components/CareIcon'
 import Reveal from '@/components/Reveal'
 import DatePicker from '@/components/DatePicker'
 import DestinationField from '@/components/DestinationField'
-import { todayInNairobi } from '@/lib/booking-validation'
-import { CERTIFICATION_FILTERS, filterNannies } from '@/lib/match'
+import { todayInNairobi, nextCareDate } from '@/lib/booking-validation'
+import { CERTIFICATION_FILTERS, filterNannies, nannySearchExclusions } from '@/lib/match'
 import { useSiteCatalog } from '@/components/SiteCatalogProvider'
 import { tierOptionLabel, tierRateMap } from '@/lib/catalog'
 import { publicDailyRate, publicTier } from '@/lib/safeguarding'
@@ -96,6 +96,7 @@ export default function NanniesBrowser({
       router.replace(`/nannies${next.size ? `?${next}` : ''}`, { scroll: false }),
     )
   }
+  const excluded=initial.filter(n=>!filtered.some(f=>f.id===n.id)).map(n=>({nanny:n,reasons:nannySearchExclusions(n,{destination:appliedDestination,tier:params.get('tier')||'',checkIn:appliedCheckIn,checkOut:appliedCheckOut,busyIds,kenyaDestinations:kenyaNames,infant:params.get('infant')==='1',cert:params.get('cert')||''})})).filter(r=>r.reasons.length)
   function reset() {
     setDestination('')
     setDestinationReset(current => current + 1)
@@ -172,7 +173,7 @@ export default function NanniesBrowser({
                   calendarLabel="check-in date"
                   min={todayInNairobi()}
                   value={checkIn}
-                  onValueChange={next => {setCheckIn(next);if(checkOut < next)setCheckOut('')}}
+                  onValueChange={next => {setCheckIn(next);if(checkOut <= next)setCheckOut('')}}
                 />
               </div>
               <div>
@@ -180,7 +181,7 @@ export default function NanniesBrowser({
                 <DatePicker
                   id="filter-check-out"
                   calendarLabel="check-out date"
-                  min={checkIn || todayInNairobi()}
+                  min={nextCareDate(checkIn || todayInNairobi())}
                   value={checkOut}
                   onValueChange={setCheckOut}
                 />
@@ -257,6 +258,7 @@ export default function NanniesBrowser({
                 explore
               </p>
             </div>
+            {!!excluded.length&&<details className="padded-disclosure"><summary>Why some profiles do not match these plans ({excluded.length})</summary><p>Live means published. Working days, destination, qualifications and existing reservations determine availability for your trip.</p>{excluded.map(({nanny,reasons})=><div key={nanny.id}><strong>{nanny.display_name}</strong><p>{reasons.join('. ')}.</p></div>)}<button className="btn-ghost" onClick={requestHelp}>Ask the team for help</button></details>}
             {hasFilters && (
               <div className={styles.applied}>
                 <span>

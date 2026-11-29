@@ -50,16 +50,7 @@ function checkAge(dob: string): boolean {
 }
 
 /* ── Steps config ── */
-const STEPS = [
-  'Personal Info',
-  'Identity',
-  'Background',
-  'Experience',
-  'Skills',
-  'References',
-  'Availability',
-  'Review & Submit',
-]
+const STEPS = ['About you & identity', 'Experience & checks', 'References & availability', 'Review & agreement']
 
 /* ── Checkbox group helper ── */
 function CheckItem({
@@ -196,14 +187,14 @@ const EMPTY_DRAFT: NannyDraft = {
   step: 0,
 }
 
-const DRAFT_KEY = 'vn_nanny_form'
+const DRAFT_KEY = 'vn_nanny_form_v2'
 const draftListeners = new Set<() => void>()
 
 function parseDraft(raw: string | null): NannyDraft {
   if (!raw) return EMPTY_DRAFT
   try {
     const d = JSON.parse(raw) as Partial<NannyDraft>
-    const step = typeof d.step === 'number' && d.step >= 0 && d.step <= 7 ? d.step : 0
+    const step = typeof d.step === 'number' && d.step >= 0 && d.step <= 3 ? d.step : 0
     return {
       firstName: typeof d.firstName === 'string' ? d.firstName : '',
       lastName: typeof d.lastName === 'string' ? d.lastName : '',
@@ -223,7 +214,13 @@ function parseDraft(raw: string | null): NannyDraft {
 function readDraftRaw(key = DRAFT_KEY) {
   if (typeof window === 'undefined') return ''
   try {
-    return sessionStorage.getItem(key) ?? ''
+    const saved = sessionStorage.getItem(key)
+    if (saved) return saved
+    const legacy = sessionStorage.getItem('vn_nanny_form')
+    if (!legacy) return ''
+    const parsed = JSON.parse(legacy)
+    const groups = [0,0,1,1,1,2,2,3]
+    return JSON.stringify({...parsed, step: groups[parsed.step] ?? 0})
   } catch {
     return ''
   }
@@ -412,23 +409,23 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
       if (!town.trim()) errs.push('Town is required.')
       if (languages.length === 0) errs.push('Select at least one language.')
     }
-    if (step === 1) {
+    if (step === 0) {
       if (!idNumber.trim()) errs.push('National ID number is required.')
       if (!uploads['nationalId']) errs.push('National ID front photo is required.')
       if (!uploads['nationalIdBack']) errs.push('National ID back photo is required.')
       if (!uploads['headshot']) errs.push('A passport-style photo is required.')
       if (!uploads['selfie']) errs.push('An identity selfie holding your ID is required.')
     }
-    if (step === 2) {
+    if (step === 1) {
       if (!cogcStatus) errs.push('Police clearance status is required.')
       if (cogcStatus === 'yes' && !uploads.cogc) errs.push('Upload the police clearance certificate you declared.')
     }
-    if (step === 3) {
+    if (step === 1) {
       if (!expYears) errs.push('Years of experience is required.')
       if (ageGroups.length === 0) errs.push('Select at least one age group.')
       if (services.length === 0) errs.push('Select at least one service.')
     }
-    if (step === 5) {
+    if (step === 2) {
       if (!ref1Name.trim()) errs.push('Reference 1 name is required.')
       if (!ref1Phone.trim()) errs.push('Reference 1 phone is required.')
       if (!ref1Rel) errs.push('Reference 1 relationship is required.')
@@ -444,11 +441,11 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
       if (ref1Phone.trim() === ref2Phone.trim())
         errs.push('Reference phone numbers must be different.')
     }
-    if (step === 6) {
+    if (step === 2) {
       if (availDays.length === 0) errs.push('Select at least one available day.')
       if (!willingTravel) errs.push('Please indicate willingness to travel.')
     }
-    if (step === 7) {
+    if (step === 3) {
       if (!consent1) errs.push('Please consent to background checks.')
       if (!consent2) errs.push('Please consent to data usage.')
       if (!consent3) errs.push('Please confirm the accuracy of your application.')
@@ -640,7 +637,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
             </div>
             <div className="success-step">
               <div className="success-step-num">2</div>
-              <p>Video or in-person interview</p>
+              <p>Document and reference review</p>
             </div>
             <div className="success-step">
               <div className="success-step-num">3</div>
@@ -772,10 +769,11 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
               )}
 
               {/* ── STEP 1: Personal Info ── */}
+              <p className="step-num" aria-live="polite">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
               {step === 0 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 1 of 8</div>
+
                     <h2 tabIndex={-1}>Personal Information</h2>
                     <p>
                       Tell us about yourself. This information helps us match you with the
@@ -997,20 +995,15 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </div>
                   </div>
 
-                  <div className="btn-row">
-                    <span />
-                    <button className="btn-primary" onClick={() => goStep(1)}>
-                      Next: Identity →
-                    </button>
-                  </div>
+
                 </div>
               )}
 
               {/* ── STEP 2: Identity ── */}
-              {step === 1 && (
+              {step === 0 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 2 of 8</div>
+
                     <h2 tabIndex={-1}>Identity Verification</h2>
                     <p>
                       We verify all nannies to keep families safe. Your documents are
@@ -1111,33 +1104,17 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   </div>
 
                   <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(0)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(2)}>
-                      Next: Background →
-                    </button>
+                    <span />
+                    <button className="btn-primary" onClick={() => goStep(1)}>Continue →</button>
                   </div>
                 </div>
               )}
 
               {/* ── STEP 3: Background ── */}
-              {step === 2 && (
+              {step === 1 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 3 of 8</div>
+
                     <h2 tabIndex={-1}>Background Check</h2>
                     <p>
                       Police clearance is mandatory for all VacayNanny professionals. It
@@ -1215,34 +1192,15 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     )}
                   </div>
 
-                  <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(1)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(3)}>
-                      Next: Experience →
-                    </button>
-                  </div>
+
                 </div>
               )}
 
               {/* ── STEP 4: Experience ── */}
-              {step === 3 && (
+              {step === 1 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 4 of 8</div>
+
                     <h2 tabIndex={-1}>Experience & Qualifications</h2>
                     <p>
                       Your experience shapes which tier you qualify for. Be accurate, as we
@@ -1411,34 +1369,15 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     )}
                   </div>
 
-                  <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(2)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(4)}>
-                      Next: Skills →
-                    </button>
-                  </div>
+
                 </div>
               )}
 
               {/* ── STEP 5: Skills ── */}
-              {step === 4 && (
+              {step === 1 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 5 of 8</div>
+
                     <h2 tabIndex={-1}>Skills & Abilities</h2>
                     <p>Help families know exactly what you bring to their holiday.</p>
                   </div>
@@ -1625,33 +1564,17 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   </div>
 
                   <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(3)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(5)}>
-                      Next: References →
-                    </button>
+                    <button className="btn-ghost" onClick={() => goStep(0)}>← Back</button>
+                    <button className="btn-primary" onClick={() => goStep(2)}>Continue →</button>
                   </div>
                 </div>
               )}
 
               {/* ── STEP 6: References ── */}
-              {step === 5 && (
+              {step === 2 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 6 of 8</div>
+
                     <h2 tabIndex={-1}>Professional References</h2>
                     <p>
                       Provide two references who can speak to your childcare experience
@@ -1797,34 +1720,15 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </div>
                   </div>
 
-                  <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(4)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(6)}>
-                      Next: Availability →
-                    </button>
-                  </div>
+
                 </div>
               )}
 
               {/* ── STEP 7: Availability ── */}
-              {step === 6 && (
+              {step === 2 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 7 of 8</div>
+
                     <h2 tabIndex={-1}>Availability & Preferences</h2>
                     <p>
                       Tell us when you&apos;re available and what kinds of placements you
@@ -1995,33 +1899,17 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   </div>
 
                   <div className="btn-row">
-                    <button
-                      className="btn-ghost"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(23,50,77,0.2)',
-                        color: 'var(--deep)',
-                        borderRadius: '50px',
-                        padding: '12px 24px',
-                        cursor: 'pointer',
-                        fontFamily: 'DM Sans, sans-serif',
-                      }}
-                      onClick={() => goStep(5)}
-                    >
-                      ← Back
-                    </button>
-                    <button className="btn-primary" onClick={() => goStep(7)}>
-                      Review My Application →
-                    </button>
+                    <button className="btn-ghost" onClick={() => goStep(1)}>← Back</button>
+                    <button className="btn-primary" onClick={() => goStep(3)}>Continue →</button>
                   </div>
                 </div>
               )}
 
               {/* ── STEP 8: Review & Submit ── */}
-              {step === 7 && (
+              {step === 3 && (
                 <div className="form-step active">
                   <div className="step-header">
-                    <div className="step-num">Step 8 of 8</div>
+
                     <h2 tabIndex={-1}>Review & Submit</h2>
                     <p>
                       Please review your details carefully before submitting. You can go
@@ -2240,7 +2128,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         cursor: 'pointer',
                         fontFamily: 'DM Sans, sans-serif',
                       }}
-                      onClick={() => goStep(6)}
+                      onClick={() => goStep(2)}
                     >
                       ← Back
                     </button>

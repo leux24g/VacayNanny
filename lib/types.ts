@@ -4,6 +4,7 @@ export type ApplicationStatus =
   | 'pending'
   | 'reviewing'
   | 'interview'
+  | 'changes_requested'
   | 'approved'
   | 'rejected'
 export type BookingStatus =
@@ -25,6 +26,8 @@ export type DocumentKind =
   | 'certificate'
 
 export type Profile = {
+  is_owner?: boolean
+  staff_active?: boolean
   id: string
   role: UserRole
   full_name: string
@@ -35,6 +38,8 @@ export type Profile = {
 }
 
 export type RegisteredAccount = {
+  isOwner?: boolean
+  staffActive?: boolean
   id: string
   fullName: string
   email: string | null
@@ -57,6 +62,7 @@ export type Destination = {
 }
 
 export type Nanny = {
+  review_status?: ApplicationStatus
   id: string
   user_id: string | null
   application_id: string | null
@@ -115,6 +121,7 @@ export type Booking = {
   destination: string
   check_in: string
   check_out: string
+  children_ages?: number[] | null
   children_count: string | null
   youngest_age: string | null
   nannies_needed: string
@@ -166,6 +173,9 @@ export type BookingAssignment = {
 }
 
 export type NannyApplication = {
+  review_feedback?: string | null
+  interview_reason?: string | null
+  agreement_submitted_name?: string | null
   legacy_nanny_id?: string | null
   legacy_completed_at?: string | null
   decision_version?: number

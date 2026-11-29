@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdminProfile } from '@/lib/auth'
+import { requireOwnerProfile } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/service'
 import { loadAgreementSummary, type AgreementDetails } from '@/lib/nanny-onboarding'
 import { NANNY_AGREEMENT_VERSION } from '@/lib/nanny-agreement-rules'
 import { openWorkflow } from '@/lib/workflow-secrets'
 
 export async function GET(request: NextRequest,{params}:{params:Promise<{id:string}>}) {
-  if (!(await requireAdminProfile())) return NextResponse.json({error:'Unauthorized'},{status:401})
+  if (!(await requireOwnerProfile())) return NextResponse.json({error:'Unauthorized'},{status:401})
   try {
     const {id}=await params,db=createServerClient(),acceptance=await loadAgreementSummary(db,id)
     if (!acceptance) return NextResponse.json({error:'No current acceptance is recorded.'},{status:404})

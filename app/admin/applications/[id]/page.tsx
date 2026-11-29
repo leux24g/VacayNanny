@@ -16,7 +16,7 @@ export default async function AdminApplicationPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireProfile(['admin'])
+  const admin=await requireProfile(['admin'])
   const { id } = await params
 
   let application: NannyApplication | null = null
@@ -36,6 +36,7 @@ export default async function AdminApplicationPage({
       ])
       if (refError || docError) throw new Error('Evidence lookup failed')
       acceptance = await loadAgreementSummary(supabase,id)
+      if(acceptance && !admin.is_owner)acceptance={...acceptance,payout:{method:'Owner only',accountName:'Owner only',bankName:'Owner only',maskedNumber:'Owner only'}}
       references = (refs || []) as NannyReference[]
       documents = sortDocuments((docs || []) as NannyDocument[])
     }
@@ -55,6 +56,7 @@ export default async function AdminApplicationPage({
       </section>
       <div className="sec-inner dash-page">
         <AdminApplicationReview
+          isOwner={admin.is_owner===true}
           application={application}
           references={references}
           documents={documents}

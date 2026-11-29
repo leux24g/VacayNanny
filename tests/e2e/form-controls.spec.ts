@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('Escape dismisses an expanded booking dropdown before closing the booking form', async ({page}) => {
   await page.goto('/')
-  await page.getByRole('button', {name:'Start a booking',exact:true}).first().click()
+  await page.getByRole('button', {name:'Book a nanny',exact:true}).first().click()
   const booking = page.getByRole('dialog', {name:'Request a nanny',exact:true})
   await booking.getByLabel('Full Name').fill('Preserved edit')
   const destination = booking.getByRole('combobox', {name:'Destination',exact:true})
@@ -77,8 +77,9 @@ test('Other destination survives homepage, search and booking, and is submitted 
   await booking.getByLabel('Email', {exact:true}).fill('family@example.test')
   await booking.getByLabel('Phone / WhatsApp').fill('+254700000000')
   await booking.getByLabel('Check-in Date', {exact:true}).fill('2027-06-10')
-  await booking.getByLabel('Check-out Date', {exact:true}).fill('2027-06-10')
+  await booking.getByLabel('Check-out Date', {exact:true}).fill('2027-06-11')
   await booking.getByLabel('Number of Children').selectOption('1')
+  await booking.locator('#booking-ages').fill('6')
   let submitted: Record<string,unknown> | undefined
   await page.route('**/api/booking', async route => {
     submitted = route.request().postDataJSON()

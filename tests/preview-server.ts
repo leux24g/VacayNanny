@@ -8,6 +8,7 @@ import { demoCatalog } from '../lib/catalog-data'
 
 async function main() {
   const smtp = await smtpFixture()
+  let operatorOwner=true
   const verifiedSessions = new Set<string>()
   const otpChallenges = new Map<string, Record<string, unknown>>()
   const fixtureKey='portal-fixture-synthetic-key'
@@ -110,6 +111,9 @@ async function main() {
     nannies: nanny,
   }
   const tables: Record<string, unknown[]> = {
+    staff_access:[{user_id:adminId,is_owner:true,is_active:true}],
+    staff_invitations:[],
+    enquiry_correspondence:[],
     profiles: users.map((identity, index) => ({
       id: identity.id,
       role: ['admin', 'parent', 'nanny'][index],
@@ -545,6 +549,10 @@ async function main() {
       res.end('true')
       return
     }
+    if(url.pathname==='/__unverified-nanny-fixture'){const u=users.find(u=>u.id===nannyUserId)!;u.email_confirmed_at=url.searchParams.get('enabled')==='1'?null as unknown as string:created;res.end('{}');return}
+    if(!reviewMode&&url.pathname==='/__reset-ops-fixture'){for(const task of tables.ops_tasks as Array<Record<string,unknown>>)Object.assign(task,{status:'open',assigned_to:null,due_at:null,resolved_at:null});res.end('{}');return}
+    if(url.pathname==='/__owner-fixture'){operatorOwner=url.searchParams.get('enabled')!=='0';res.end('{}');return}
+    if(url.pathname==='/rest/v1/rpc/staff_permissions'){for await(const chunk of req)void chunk;res.end(JSON.stringify({isOwner:operatorOwner,isActive:true}));return}
     if (url.pathname === '/rest/v1/rpc/has_email_otp_session') {
       try {
         const token = String(req.headers.authorization || '').replace(/^Bearer /, '')
@@ -597,6 +605,16 @@ async function main() {
       else if(url.pathname.endsWith('nanny_agreement_is_current'))res.end(JSON.stringify(accepted.some(c=>c.application_id===body.p_application)))
       else res.end(JSON.stringify(apps.filter(a=>String(a.email).toLowerCase()===String(body.p_verified_email).toLowerCase() && (a.user_id===null || a.user_id===body.p_actor) && accepted.some(c=>c.application_id===a.id)).length))
       return
+    }
+    if(!reviewMode&&url.pathname==='/rest/v1/rpc/update_ops_task'){
+      let raw='';for await(const c of req)raw+=c.toString();const body=JSON.parse(raw),task=(tables.ops_tasks as Array<Record<string,unknown>>).find(t=>t.id===body.p_id)
+      if(!task){res.statusCode=404;res.end(JSON.stringify({message:'Follow-up unavailable'}));return}
+      if(task.status!=='resolved')Object.assign(task,{status:body.p_status,assigned_to:body.p_assignee||body.p_actor,due_at:body.p_due,resolved_at:body.p_status==='resolved'?new Date().toISOString():null})
+      res.end(JSON.stringify(task));return
+    }
+    if(!reviewMode&&url.pathname==='/rest/v1/rpc/review_nanny_application'){
+      let raw='';for await(const c of req)raw+=c.toString();const body=JSON.parse(raw),app=(tables.nanny_applications as Array<Record<string,unknown>>).find(a=>a.id===body.p_id)
+      if(!app){res.statusCode=404;res.end('{}');return}Object.assign(app,body.p_changes);res.end('null');return
     }
     if(req.method==='GET' && url.pathname.startsWith('/storage/v1/object/')) {res.setHeader('Content-Type','application/pdf');res.end('%PDF-1.4\nSYNTHETIC LOCAL TEST DOCUMENT ONLY\n%%EOF');return}
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -652,6 +670,7 @@ async function main() {
       [
         'node_modules/next/dist/bin/next',
         'dev',
+        ...(process.env.VACAYNANNY_TEST_WEBPACK ? ['--webpack'] : []),
         '--hostname',
         '127.0.0.1',
         '--port',

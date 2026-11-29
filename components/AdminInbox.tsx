@@ -2,6 +2,7 @@
 
 import {clientFetch} from '@/lib/client-request'
 
+import EnquiryReplies from './EnquiryReplies'
 import SpecialistEnquiryCard from './SpecialistEnquiryCard'
 import type { CareEnquiry } from '@/lib/care-enquiries'
 
@@ -15,17 +16,15 @@ function when(iso: string) {
   return d.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-function mailto(email: string, subject?: string | null) {
-  const q = subject ? `?subject=${encodeURIComponent(subject)}` : ''
-  return `mailto:${email}${q}`
-}
 
 export default function AdminInbox({
+  isOwner = false,
   contactMessages,
   waitlist,
   adminId,
   operators = [],
 }: {
+  isOwner?: boolean
   operators?: Array<{ id: string; fullName: string; email: string | null }>
   adminId: string
   contactMessages: ContactMessage[]
@@ -99,6 +98,7 @@ export default function AdminInbox({
           {contactMessages.map((m) =>
             (m as CareEnquiry).care_service ? (
               <SpecialistEnquiryCard
+                isOwner={isOwner}
                 key={m.id}
                 enquiry={m as CareEnquiry}
                 adminId={adminId}
@@ -128,12 +128,7 @@ export default function AdminInbox({
                   {m.message}
                 </p>
                 <div className="booking-actions" style={{ marginTop: 0 }}>
-                  <a
-                    className="btn-coral"
-                    href={mailto(m.email, m.subject ? `Re: ${m.subject}` : 'VacayNanny')}
-                  >
-                    Reply by email
-                  </a>
+                  <EnquiryReplies kind="contact" id={m.id} subject={m.subject}/>
                   <button
                     className="btn-ghost"
                     disabled={busy === m.id}
@@ -183,15 +178,7 @@ export default function AdminInbox({
                 <span className="review-val">{row.region || 'Unspecified'}</span>
               </div>
               <div className="booking-actions">
-                <a
-                  className="btn-coral"
-                  href={mailto(
-                    row.email,
-                    `VacayNanny: ${row.region || 'expansion'} waitlist`,
-                  )}
-                >
-                  Email
-                </a>
+                <EnquiryReplies kind="waitlist" id={row.id} subject="VacayNanny coverage enquiry"/>
                 <button
                   className="btn-ghost"
                   disabled={busy === row.id}

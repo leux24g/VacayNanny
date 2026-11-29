@@ -30,7 +30,7 @@ test('booking modal has labels, traps focus, and restores focus on Escape', asyn
   page,
 }) => {
   await page.goto('/')
-  const opener = page.getByRole('button', { name: 'Start a booking' }).first()
+  const opener = page.getByRole('button', { name: 'Book a nanny' }).first()
   await opener.click()
   const dialog = page.getByRole('dialog', { name: 'Request a nanny' })
   await expect(dialog).toBeVisible()
@@ -55,7 +55,7 @@ test('successful guest request offers tracking and optional registration', async
     }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'Start a booking' }).first().click()
+  await page.getByRole('button', { name: 'Book a nanny' }).first().click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Full Name').fill('Test Family')
   await dialog.getByLabel('Email', { exact: true }).fill('family@example.test')
@@ -64,6 +64,7 @@ test('successful guest request offers tracking and optional registration', async
   await dialog.getByLabel('Check-in Date', { exact: true }).fill('2027-04-10')
   await dialog.getByLabel('Check-out Date', { exact: true }).fill('2027-04-12')
   await dialog.getByLabel('Number of Children').selectOption('2')
+  await dialog.locator('#booking-ages').fill('6, 3')
   await dialog.getByRole('button', { name: 'Request My Nanny' }).click()
   await expect(dialog.getByRole('link', { name: 'Continue as a guest' })).toBeVisible()
   await expect(

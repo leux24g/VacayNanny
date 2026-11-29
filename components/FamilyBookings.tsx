@@ -1,7 +1,7 @@
 'use client'
 
 import DatePicker from './DatePicker'
-import { todayInNairobi } from '@/lib/booking-validation'
+import { todayInNairobi, nextCareDate } from '@/lib/booking-validation'
 
 import {clientFetch} from '@/lib/client-request'
 
@@ -296,7 +296,7 @@ export default function FamilyBookings({
                       min={todayInNairobi()}
                       required
                       value={dates.checkIn}
-                      onValueChange={checkIn => setDates(current => ({...current, checkIn, checkOut: current.checkOut < checkIn ? '' : current.checkOut}))}
+                      onValueChange={checkIn => setDates(current => ({...current, checkIn, checkOut: current.checkOut <= checkIn ? '' : current.checkOut}))}
                     />
                   </div>
                   <div className="mfield">
@@ -304,7 +304,7 @@ export default function FamilyBookings({
                     <DatePicker
                       id={`reschedule-${b.id}-end`}
                       calendarLabel="new check-out date"
-                      min={dates.checkIn || todayInNairobi()}
+                      min={nextCareDate(dates.checkIn || todayInNairobi())}
                       required
                       value={dates.checkOut}
                       onValueChange={checkOut => setDates(current => ({...current, checkOut}))}

@@ -3,13 +3,16 @@
 import {clientFetch} from '@/lib/client-request'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import EnquiryReplies from './EnquiryReplies'
 import DatePicker from './DatePicker'
 import type { CareEnquiry } from '@/lib/care-enquiries'
 export default function SpecialistEnquiryCard({
+  isOwner = false,
   enquiry,
   adminId,
   operators = [],
 }: {
+  isOwner?: boolean
   enquiry: CareEnquiry
   operators?: Array<{ id: string; fullName: string; email: string | null }>
   adminId: string
@@ -31,7 +34,6 @@ export default function SpecialistEnquiryCard({
       for (const name of [
         'assessment_notes',
         'provider_details',
-        'quote_summary',
         'service_start',
         'service_end',
       ])
@@ -39,6 +41,8 @@ export default function SpecialistEnquiryCard({
       changes.assigned_to = String(
         data.get('assigned_to') || enquiry.assigned_to || adminId,
       )
+      if (isOwner) {
+      changes.quote_summary = data.get('quote_summary') || null
       changes.quote_amount_kes = data.get('quote_amount_kes')
         ? Number(data.get('quote_amount_kes'))
         : null
@@ -46,6 +50,7 @@ export default function SpecialistEnquiryCard({
       changes.quote_expires_at = expiry
         ? new Date(`${expiry}T23:59:59+03:00`).toISOString()
         : null
+      }
     }
     try {
       const response = await clientFetch(`/api/admin/care-enquiries/${enquiry.id}`, {
@@ -64,6 +69,7 @@ export default function SpecialistEnquiryCard({
   }
   const locked = ['accepted', 'fulfilled', 'closed'].includes(enquiry.care_status || '')
   return (
+    <>
     <form
       className="form-card specialist-enquiry"
       onSubmit={(event) => {
@@ -113,14 +119,14 @@ export default function SpecialistEnquiryCard({
             maxLength={2000}
           />
         </label>
-        <label className="field">
+        {isOwner && <label className="field">
           Care plan and quote scope shown to the family
           <textarea
             name="quote_summary"
             defaultValue={enquiry.quote_summary || ''}
             maxLength={5000}
           />
-        </label>
+        </label>}
         <div className="field-row">
           <div className="field">
             <label htmlFor={`care-${enquiry.id}-start`}>Service starts</label>
@@ -144,7 +150,7 @@ export default function SpecialistEnquiryCard({
             />
           </div>
         </div>
-        <div className="field-row">
+        {isOwner && <div className="field-row">
           <label className="field">
             Total quote (KES)
             <input
@@ -164,12 +170,12 @@ export default function SpecialistEnquiryCard({
               defaultValue={enquiry.quote_expires_at?.slice(0, 10) || ''}
             />
           </div>
-        </div>
+        </div>}
         <div className="booking-actions">
           <button className="btn-ghost" type="submit">
             Save assessment
           </button>
-          <button
+          {isOwner && <button
             className="btn-coral"
             type="button"
             onClick={(e) => {
@@ -177,7 +183,7 @@ export default function SpecialistEnquiryCard({
             }}
           >
             Publish and send quote
-          </button>
+          </button>}
         </div>
       </fieldset>
       {enquiry.care_status === 'accepted' && (
@@ -209,6 +215,6 @@ export default function SpecialistEnquiryCard({
           {error}
         </p>
       )}
-    </form>
+    </form><EnquiryReplies kind="contact" id={enquiry.id} subject={enquiry.subject}/></>
   )
 }

@@ -100,6 +100,10 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
         if(accepted.error)throw new DeliveryUncertainError('Delivery was accepted but could not be recorded. Check the provider log.')
       }
     }
+    if(stored.officialCorrespondence){
+      const correspondence=await db.from('enquiry_correspondence').update({accepted_at:new Date().toISOString()}).eq('job_id',job.id)
+      if(correspondence.error)throw new Error('Could not record official correspondence delivery.')
+    }
     if (stored.applicationApprovalId) {
       const { error } = await db
         .from('nanny_applications')
@@ -193,7 +197,7 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
         throw new Error('Application notification source is unavailable.')
       const a = data as NannyApplication
       if (job.kind === 'application_status' && (payload.status !== a.status || (payload.decisionVersion !== undefined && payload.decisionVersion !== a.decision_version))) return
-      if (job.kind === 'application_interview' && (a.status === 'rejected' || !a.interview_at || Date.parse(a.interview_at) !== Date.parse(String(payload.interviewAt)))) return
+      if (job.kind === 'application_interview' && (!a.interview_reason?.trim() || a.status === 'rejected' || !a.interview_at || Date.parse(a.interview_at) !== Date.parse(String(payload.interviewAt)))) return
       if (job.kind === 'application_received')
         await sendApplicationEmails({
           fullName: a.full_name,
@@ -214,9 +218,10 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
         await sendApplicationStatusEmail({
           fullName: a.full_name,
           email: a.email,
-          status: payload.status as 'approved' | 'rejected',
+          status: payload.status as 'approved' | 'rejected' | 'changes_requested',
           applicationId: a.id,
           decisionVersion:a.decision_version,
+          notes: a.review_feedback,
         })
       else if (job.kind === 'application_interview')
         await sendInterviewInviteEmail({

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdminProfile } from '@/lib/auth'
+import { requireOwnerProfile } from '@/lib/auth'
 import { normalizeTier, slugify } from '@/lib/constants'
 import { parseCareType } from '@/lib/booking'
 import { hasSupabaseConfig } from '@/lib/supabase'
@@ -32,7 +32,7 @@ function active(value: unknown) {
 }
 
 async function gate() {
-  const admin = await requireAdminProfile()
+  const admin = await requireOwnerProfile()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasSupabaseConfig() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: 'The catalog is not configured yet.' }, { status: 503 })

@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         </div>
         <div className="form-card">
           <h3>Your rights</h3>
-          <p>Email hello@vacaynanny.net to access, correct, or delete your data, subject to legal retention for vetting records.</p>
+          <p>Email vacaynannybookings@gmail.com to access, correct, or delete your data, subject to legal retention for vetting records.</p>
         </div>
       </div>
     </PageShell>

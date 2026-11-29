@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import MediaImage from './MediaImage'
 import ImageSlideshow from './ImageSlideshow'
 import { familySlides } from '@/lib/marketing-slides'
 import Nav from './Nav'
@@ -15,7 +16,7 @@ import CareIcon from './CareIcon'
 import DestinationExplorer from './DestinationExplorer'
 import DatePicker from './DatePicker'
 import DestinationField from './DestinationField'
-import { todayInNairobi } from '@/lib/booking-validation'
+import { todayInNairobi, nextCareDate } from '@/lib/booking-validation'
 import { useSiteCatalog } from './SiteCatalogProvider'
 import {
   applyPolicyTokens,
@@ -32,16 +33,22 @@ const specialistServices = [
   {
     icon: 'heart' as const,
     title: 'Specialised Childcare',
+    image:'/images/slides/care-reading.webp',
+    imageAlt:'Illustrative scene of a caregiver reading with a child',
     text: 'Individualised care and support for children with autism, ADHD, developmental delays, sensory needs and other additional support needs.',
   },
   {
     icon: 'people' as const,
     title: 'Adult & Elderly Care',
+    image:'/images/services/elderly-support.webp',
+    imageAlt:'Illustrative scene of respectful support for an older adult',
     text: 'Personal care and support for adults and older adults, including those with autism, disabilities, dementia, mobility challenges, or other care needs.',
   },
   {
     icon: 'medical' as const,
     title: 'Professional Nursing Care',
+    image:'/images/services/professional-nursing.webp',
+    imageAlt:'Illustrative scene of a professional home nursing consultation',
     text: 'Clinical nursing services for children and adults, including post-surgery care, recovery support, medication management and other nursing needs, delivered by qualified professionals.',
   },
 ]
@@ -100,7 +107,7 @@ export default function HomePage({
             </p>
             <div className={styles.actions}>
               <button className="btn-coral" onClick={() => book()}>
-                Start a booking <span aria-hidden="true">↗</span>
+                Book a nanny <span aria-hidden="true">↗</span>
               </button>
               <a href="#how" className={styles.textLink}>
                 How it works <span aria-hidden="true">→</span>
@@ -166,7 +173,7 @@ export default function HomePage({
                 calendarLabel="arrival date"
                 min={todayInNairobi()}
                 value={search.checkIn}
-                onValueChange={checkIn => setSearch(current => ({...current, checkIn, checkOut: current.checkOut < checkIn ? '' : current.checkOut}))}
+                onValueChange={checkIn => setSearch(current => ({...current, checkIn, checkOut: current.checkOut <= checkIn ? '' : current.checkOut}))}
               />
             </div>
             <div>
@@ -174,7 +181,7 @@ export default function HomePage({
               <DatePicker
                 id="trip-departure"
                 calendarLabel="departure date"
-                min={search.checkIn || todayInNairobi()}
+                min={nextCareDate(search.checkIn || todayInNairobi())}
                 value={search.checkOut}
                 onValueChange={checkOut => setSearch(current => ({...current, checkOut}))}
               />
@@ -321,10 +328,7 @@ export default function HomePage({
               </h2>
             </div>
             <p>
-              Published daily rates cover a standard{' '}
-              {site.policies.standardShiftHours}-hour shift. Choose the
-              experience that suits your family; your booking estimate includes
-              selected dates and extras.
+              Choose the care package that suits your family. Your price will update based on your dates and selected extras.
             </p>
           </Reveal>
           <Reveal className={styles.tiers}>
@@ -411,14 +415,12 @@ export default function HomePage({
           <Reveal className={styles.specialists}>
             {specialistServices.map((service) => (
               <article key={service.title}>
-                <span className={styles.icon}>
-                  <CareIcon kind={service.icon} />
-                </span>
+                <div className={styles.serviceImage}><MediaImage src={service.image} alt={service.imageAlt} fill sizes="(max-width:700px) 92vw, 33vw"/></div>
                 <h3>{service.title}</h3>
                 <p>{service.text}</p>
                 <Link
                   className={styles.textLink}
-                  href={`/contact?service=${encodeURIComponent(service.title)}`}
+                  href={service.title==='Specialised Childcare'?'/book?path=specialist':`/contact?service=${encodeURIComponent(service.title)}`}
                 >
                   Request a specialist care quote{' '}
                   <span aria-hidden="true">↗</span>
@@ -493,7 +495,7 @@ export default function HomePage({
             Let the holiday <em>begin.</em>
           </h2>
           <button className="btn-coral" onClick={() => book()}>
-            Start a booking ↗
+            Book a nanny ↗
           </button>
           <p>Request care. Meet your match. Make some memories.</p>
         </section>

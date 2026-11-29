@@ -53,7 +53,7 @@ before(async () => {
     const id = result.data!.user!.id
     users.push(id)
     assert.ifError((await db.from('profiles').update({ role }).eq('id', id)).error)
-    if (role === 'admin') operator = id
+    if (role === 'admin') {operator = id;assert.ifError((await db.rpc('bootstrap_workspace_owner',{p_user:id})).error)}
     if (role === 'parent') {
       family = id
       const login = await client.auth.signInWithPassword({ email, password })
@@ -85,6 +85,7 @@ after(async () => {
     await db.from('workflow_audit').delete().eq('entity_id', id)
     await db.from('nanny_applications').delete().eq('id', id)
   }
+  await db.from('staff_access').delete().in('user_id',users)
   for (const id of users) {
     await db.from('workflow_audit').delete().eq('actor_id', id)
     await db.auth.admin.deleteUser(id)

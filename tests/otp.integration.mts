@@ -130,7 +130,7 @@ test('application receipt and approval with the private agreement PDF deliver th
   assert.ok(received.some((mail) => /application has been received/.test(mail.raw)))
   const approval = received.find((mail) => /Content-Type: application\/pdf/.test(mail.raw))
   assert.ok(approval, 'Approval includes the agreement as a PDF attachment.')
-  assert.match(approval.raw, /Reply-To: hello@vacaynanny.net/)
+  assert.match(approval.raw, /Reply-To: vacaynannybookings@gmail.com/)
   assert.ok(approval.raw.replace(/\r?\n/g, '').includes(pdf.toString('base64')))
   assert.ok((await anon.storage.from('nanny-documents').download(path)).error)
 })

@@ -43,6 +43,12 @@ export async function checkDatabase(
       'otp_challenges',
       'purpose,code_hash,expires_at,attempts,consumed_at',
     ],
+    ['Staff permissions','staff_access','user_id,is_owner,is_active'],
+    ['Staff invitations','staff_invitations','id,email,expires_at,revoked_at,accepted_at'],
+    ['Official correspondence','enquiry_correspondence','id,actor_id,job_id,accepted_at'],
+    ['Application review workflow','nanny_applications','review_feedback,interview_reason,agreement_submitted_name'],
+    ['Structured care requests','contact_messages','childcare_details'],
+    ['Child ages','bookings','children_ages'],
     ['Existing nanny onboarding','nanny_applications','legacy_nanny_id,legacy_completed_at'],
     ['Agreement acceptance', 'nanny_agreement_acceptances', 'application_id,version,document_sha256,signer_name,accepted_at'],
     ['Care completion', 'booking_assignments', 'completed_at,completion_report,report_submitted_at'],
@@ -57,7 +63,7 @@ export async function checkDatabase(
       'care_service,care_status,assigned_to,quote_version,quote_expires_at',
     ],
     ['Notification queue', 'workflow_jobs', 'kind,status,available_at,lease_token,delivery_started_at,delivery_accepted_at'],
-    ['Operations follow-ups', 'ops_tasks', 'kind,status,assigned_to'],
+    ['Operations follow-ups', 'ops_tasks', 'kind,status,assigned_to,due_at,resolved_at'],
   ]
   const checks = await Promise.all(
     requirements.map(async ([name, table, columns]): Promise<SetupCheck> => {
@@ -93,6 +99,7 @@ export async function checkDatabase(
       schema?.paths?.['/rpc/create_booking_payment'] &&
       schema?.paths?.['/rpc/settle_booking_payment']
     const workflows = [
+      'staff_permissions','is_owner','bootstrap_workspace_owner','invite_staff','accept_staff_invitation','manage_staff_access','update_ops_task','stage_nanny_agreement','save_application_corrections','queue_enquiry_reply',
       'record_email_otp_session',
       'has_email_otp_session',
       'issue_otp_challenge',

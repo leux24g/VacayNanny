@@ -1,12 +1,14 @@
 'use client'
 
+import SpecialistChildcareFields from './SpecialistChildcareFields'
+import {EMPTY_SUPPORT,validateSupport,type SpecialistSupport} from '@/lib/specialist-childcare'
 import {clientFetch} from '@/lib/client-request'
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import DatePicker from './DatePicker'
 import DestinationField from './DestinationField'
-import { todayInNairobi } from '@/lib/booking-validation'
+import { todayInNairobi, nextCareDate } from '@/lib/booking-validation'
 import { createSupabaseBrowser } from '@/lib/supabase/browser'
 import { parseCareType, quoteBooking, quoteSummary } from '@/lib/booking'
 import { useSiteCatalog } from '@/components/SiteCatalogProvider'
@@ -16,6 +18,7 @@ import { useDestinationNames } from '@/lib/useDestinationNames'
 import type { CareType } from '@/lib/types'
 
 export type BookingDefaults = {
+  childcarePath?: 'standard' | 'specialist'
   destination?: string
   checkIn?: string
   checkOut?: string
@@ -70,6 +73,11 @@ export default function BookingModal({
     notes: '',
     addonCodes: [] as string[],
   })
+  const [childcarePath,setChildcarePath]=useState<'standard'|'specialist'>(defaults?.childcarePath||'standard')
+  const [support,setSupport]=useState<SpecialistSupport>({...EMPTY_SUPPORT})
+  const [childrenAges,setChildrenAges]=useState('')
+  const requestKey=useRef('')
+  useEffect(()=>{if(open)requestKey.current=''},[open])
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [error, setError] = useState('')
   const [trackingPath, setTrackingPath] = useState('')
@@ -113,6 +121,7 @@ export default function BookingModal({
   }, [open, onClose])
   const defaultsKey = open
     ? [
+        defaults?.childcarePath || 'standard',
         defaults?.destination || '',
         defaults?.checkIn || '',
         defaults?.checkOut || '',
@@ -124,6 +133,7 @@ export default function BookingModal({
   if (appliedDefaults !== defaultsKey) {
     setAppliedDefaults(defaultsKey)
     if (defaultsKey) {
+      setChildcarePath(defaults?.childcarePath||'standard')
       setStatus('idle')
       setError('')
       setTrackingPath('')
@@ -186,6 +196,9 @@ export default function BookingModal({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    const supportError=childcarePath==='specialist'?validateSupport(support):null
+    if(supportError){setError(supportError);setStatus('error');return}
+    requestKey.current ||= crypto.randomUUID()
     setStatus('loading')
     setError('')
     try {
@@ -193,6 +206,11 @@ export default function BookingModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          bookingFlowVersion:2,
+          requestKey:requestKey.current,
+          childcarePath,
+          support:childcarePath==='specialist'?support:undefined,
+          childrenAges,
           parentName: form.name,
           email: form.email,
           phone: form.phone,
@@ -214,6 +232,7 @@ export default function BookingModal({
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         setError(json.error || 'Something went wrong. Please try again.')
+        if(json.trackingPath)setTrackingPath(json.trackingPath)
         setStatus('error')
         return
       }
@@ -279,7 +298,7 @@ export default function BookingModal({
           </div>
         ) : (
           <>
-            <h2>Book Your Nanny</h2>
+            <h2>Book a nanny</h2><div className="booking-actions" aria-label="Childcare booking path"><button type="button" className={childcarePath==='standard'?'btn-coral':'btn-ghost'} aria-pressed={childcarePath==='standard'} onClick={()=>setChildcarePath('standard')}>Standard childcare</button><button type="button" className={childcarePath==='specialist'?'btn-coral':'btn-ghost'} aria-pressed={childcarePath==='specialist'} onClick={()=>setChildcarePath('specialist')}>Specialist childcare</button></div>
             <p className="modal-sub">
               {defaults?.nannyName
                 ? `Request ${defaults.nannyName}. We’ll review availability and share the next steps by email.`
@@ -346,7 +365,7 @@ export default function BookingModal({
                     min={todayInNairobi()}
                     required
                     value={form.checkIn}
-                    onValueChange={checkIn => setForm(current => ({...current, checkIn, checkOut: current.checkOut < checkIn ? '' : current.checkOut}))}
+                    onValueChange={checkIn => setForm(current => ({...current, checkIn, checkOut: current.checkOut <= checkIn ? '' : current.checkOut}))}
                   />
                 </div>
                 <div className="mfield">
@@ -356,7 +375,7 @@ export default function BookingModal({
                     name="checkOut"
                     calendarLabel="check-out date"
                     required
-                    min={form.checkIn || todayInNairobi()}
+                    min={nextCareDate(form.checkIn || todayInNairobi())}
                     value={form.checkOut}
                     onValueChange={checkOut => setForm(current => ({...current, checkOut}))}
                   />
@@ -414,7 +433,7 @@ export default function BookingModal({
                     })}
                   </select>
                 </div>
-                <div className="mfield">
+                {childcarePath==='standard' && <div className="mfield">
                   <label htmlFor="booking-tier">Nanny Tier</label>
                   <select
                     id="booking-tier"
@@ -429,9 +448,9 @@ export default function BookingModal({
                       </option>
                     ))}
                   </select>
-                </div>
+                </div>}
               </div>
-              <div className="mfield" style={{ marginBottom: '1rem' }}>
+              {childcarePath==='standard' && <><div className="mfield" style={{ marginBottom: '1rem' }}>
                 <label htmlFor="booking-careType">Care package</label>
                 <select
                   id="booking-careType"
@@ -496,8 +515,11 @@ export default function BookingModal({
                 />
                 Infant care required (newborn / under 1 year)
               </label>
+              </>}
+              <div className="mfield"><label htmlFor="booking-ages">Children’s ages (one per child, separated by commas)</label><input id="booking-ages" required value={childrenAges} onChange={e=>setChildrenAges(e.target.value)} placeholder="For example: 6, 3"/></div>
+              {childcarePath==='specialist'&&<SpecialistChildcareFields value={support} onChange={setSupport}/>}
               <div className="quote-line">
-                {form.checkIn && form.checkOut
+                {childcarePath==='specialist'?'Assessment required. We will share a care plan and quote before confirming care.':form.checkIn && form.checkOut
                   ? quoteSummary(
                       quoteBooking({
                         checkIn: form.checkIn,
@@ -529,16 +551,16 @@ export default function BookingModal({
               {status === 'error' && (
                 <p
                   style={{
-                    color: '#ff8a8a',
+                    color: '#9b2525',
                     fontSize: '0.82rem',
                     marginBottom: '0.7rem',
                   }}
                 >
-                  {error}
+                  {error}{trackingPath&&<> <Link href={trackingPath}>Review saved request</Link></>}
                 </p>
               )}
               <button className="msubmit" type="submit" disabled={status === 'loading'}>
-                {status === 'loading' ? 'Sending…' : 'Request My Nanny →'}
+                {status === 'loading' ? 'Sending…' : childcarePath==='specialist'?'Request specialist assessment →':'Request My Nanny →'}
               </button>
             </form>
           </>

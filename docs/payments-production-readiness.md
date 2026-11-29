@@ -30,8 +30,8 @@ The server supplies the callback when preparing a booking checkout. Current chec
 - No real card/M-Pesa charge, successful paid booking or merchant settlement was created or asserted by this review. Confirm these with an owner-controlled real payment through the normal booking flow. A provider ping does not prove collection, refunds, international-card acceptance or settlement.
 - The previous real Paystack sandbox checks covered M-Pesa and successful/declined cards against isolated application data. Sandbox success does not replace live merchant acceptance.
 - Refund and nanny payout execution remain manual. Enabling collection does not enable automatic payouts.
-- A separate hosted UAT environment is still outstanding. Production deliberately rejects test-mode webhooks; do not use test credentials to mark production bookings paid.
-- The handover's owner-only financial permission requirement remains outstanding. General administrators currently share administrator financial access; see the [handover review](mvp1-handover-review.md).
+- The owner removed the separate hosted UAT requirement. Production deliberately rejects test-mode webhooks; isolated local tests use test credentials.
+- The MVP1 release enforces owner-only financial access in server routes, database policies and private RPC grants; see the [implementation matrix](mvp1-handover-review.md).
 
 Private verification evidence is under ignored `artifacts/payments-production-review/`; it records successful checks without credential values. The script used only configuration reads, harmless signed pings and invalid-input checks. It created no production booking, test applicant, payment attempt or customer message.
 

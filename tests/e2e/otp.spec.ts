@@ -6,7 +6,7 @@ test('sign-in verifies the email code, rejects a wrong code, and resends with a 
   await page.goto('/login')
   await page.getByLabel('Email', { exact: true }).fill('family@example.test')
   await page.getByLabel('Password', { exact: true }).fill('incorrect-password')
-  await page.getByRole('button', { name: 'Send sign-in code', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(
     page.getByRole('alert').filter({ hasText: 'email or password is incorrect' }),
   ).toBeVisible()
@@ -15,7 +15,7 @@ test('sign-in verifies the email code, rejects a wrong code, and resends with a 
     (await page.context().cookies()).some((c) => c.name.includes('auth-token')),
   ).toBe(false)
   await page.getByLabel('Password', { exact: true }).fill('local-review')
-  await page.getByRole('button', { name: 'Send sign-in code', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByLabel('Email verification code')).toBeVisible()
   await expect(page.getByRole('button', { name: /Resend in/ })).toBeDisabled()
   const { code } = await (
@@ -31,9 +31,10 @@ test('sign-in verifies the email code, rejects a wrong code, and resends with a 
   await expect(page).toHaveURL('/account')
   await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
 })
-test('signup preserves the selected nanny route after email verification on a narrow screen', async ({
+test('an unverified nanny account completes registration and preserves its route on a narrow screen', async ({
   page,
 }) => {
+  await page.request.get('http://127.0.0.1:4748/__unverified-nanny-fixture?enabled=1')
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/signup')
   await page.getByLabel('Full name').fill('Nanny Test')
@@ -143,3 +144,5 @@ test('password recovery verifies an emailed code before returning to sign-in wit
   await page.goto('/account')
   await expect(page).toHaveURL(/\/login/)
 })
+
+test.afterEach(async({request})=>{await request.get('http://127.0.0.1:4748/__unverified-nanny-fixture?enabled=0')})

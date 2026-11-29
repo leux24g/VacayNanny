@@ -187,7 +187,7 @@ test('sign-in background covers the page and keeps the form usable on desktop an
   expect(email!.x).toBeGreaterThan(page.viewportSize()!.width / 2)
   expect(visual!.y + visual!.height).toBeGreaterThan(email!.y)
   await expect(
-    page.getByRole('button', { name: 'Send sign-in code', exact: true }),
+    page.getByRole('button', { name: 'Sign in', exact: true }),
   ).toBeVisible()
   await page.screenshot({
     path: testInfo.outputPath('login-desktop.png'),
@@ -210,10 +210,10 @@ test('sign-in background covers the page and keeps the form usable on desktop an
   await mobile.setViewportSize({ width: 390, height: 400 })
   await mobile.getByLabel('Email', { exact: true }).focus()
   await mobile
-    .getByRole('button', { name: 'Send sign-in code', exact: true })
+    .getByRole('button', { name: 'Sign in', exact: true })
     .scrollIntoViewIfNeeded()
   await expect(
-    mobile.getByRole('button', { name: 'Send sign-in code', exact: true }),
+    mobile.getByRole('button', { name: 'Sign in', exact: true }),
   ).toBeInViewport()
   await context.close()
 })
@@ -232,7 +232,7 @@ test('menus, booking dialog and support stay reachable on a small landscape scre
     page.getByRole('navigation').getByRole('link', { name: 'Sign in', exact: true }),
   ).toBeInViewport()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await page.getByRole('button', { name: 'Start a booking' }).first().click()
+  await page.getByRole('button', { name: 'Book a nanny' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Request a nanny' })
   await expectLayoutToFit(page, 'Landscape booking dialog')
   await dialog.getByRole('button', { name: 'Request My Nanny' }).scrollIntoViewIfNeeded()
@@ -247,10 +247,10 @@ for (const screen of [screens[0], screens[2], screens[3], screens[4]]) {
     test.setTimeout(60000)
     await page.setViewportSize(screen)
     await page.goto('/become-a-nanny')
-    for (let step = 0; step < 8; step++) {
+    for (let step = 0; step < 4; step++) {
       await page.evaluate((current) => {
         sessionStorage.setItem(
-          'vn_nanny_form',
+          'vn_nanny_form_v2',
           JSON.stringify({
             firstName: 'Test',
             lastName: 'Applicant',
@@ -265,8 +265,8 @@ for (const screen of [screens[0], screens[2], screens[3], screens[4]]) {
         )
       }, step)
       await page.reload()
-      await expect(page.locator('.step-header .step-num')).toHaveText(
-        `Step ${step + 1} of 8`,
+      await expect(page.locator('.step-num').first()).toHaveText(
+        `Step ${step + 1} of 4: ${['About you & identity','Experience & checks','References & availability','Review & agreement'][step]}`,
       )
       await expectLayoutToFit(page, `Application step ${step + 1} at ${screen.width}px`)
     }

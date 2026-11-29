@@ -7,3 +7,8 @@ export async function clientFetch(input:RequestInfo|URL,init?:RequestInit) {
     throw new Error('Could not connect. Your unsaved details are still on this page; please retry.')
   }
 }
+
+export async function clientJson(response:Response) {
+ try { return await response.json() }
+ catch { throw new Error('The server response could not be read. Refresh to check whether it saved before retrying. Your unsaved details are still on this page.') }
+}

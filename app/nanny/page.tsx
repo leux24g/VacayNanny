@@ -41,9 +41,9 @@ export default async function NannyDash() {
       if (docs.error) throw new Error('Document lookup failed')
       documents = docs.data || []
       application = {
-        id:app.id,fullName:app.full_name,status:app.status,email:app.email,
+        id:app.id,fullName:app.full_name,reviewFeedback:app.review_feedback,status:app.status,email:app.email,
         phone:[app.country_code,app.phone].filter(Boolean).join(' '),identityLast4:app.national_id_number?.slice(-4) || '',
-        tier:app.estimated_tier,submittedAt:app.created_at,interviewAt:app.interview_at,
+        tier:app.estimated_tier,submittedAt:app.created_at,interviewAt:app.interview_reason?app.interview_at:null,
         signedSubmitted:Boolean(app.agreement_submitted_path),agreementReviewedAt:app.agreement_reviewed_at || null,
         active:Boolean(nanny?.is_active && !nanny?.is_suspended),
         needsCompleteApplication:Boolean(app.legacy_nanny_id&&!app.legacy_completed_at),

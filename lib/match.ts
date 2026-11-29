@@ -408,3 +408,15 @@ export function matchLabel(result: MatchResult): string {
     ? `${result.nanny.display_name} (${tier}): ${extra}`
     : `${result.nanny.display_name} (${tier})`
 }
+
+/** Public explanations use only published profile data, never private booking details. */
+export function nannySearchExclusions(nanny:Nanny,filters:NannySearchFilters):string[]{
+ const reasons:string[]=[]
+ if(filters.destination&&filters.destination.toLowerCase()!=='any'&&coversDestination(nanny,filters.destination,filters.kenyaDestinations)==='none')reasons.push(`Coverage for ${filters.destination} needs team confirmation`)
+ const tier=normalizeTier(filters.tier||'');if(tier&&!qualifiesForTier(nanny,tier))reasons.push(`Not qualified for ${tier} work`)
+ if(filters.busyIds&&new Set(filters.busyIds).has(nanny.id))reasons.push('Already reserved for these dates')
+ if(filters.checkIn&&filters.checkOut&&!nannyWorksDates(nanny,filters.checkIn,filters.checkOut))reasons.push(nanny.available_days.length?'Working days do not cover the full trip':'Working days need confirmation from the nanny')
+ if(filters.infant&&!hasInfantCare(nanny))reasons.push('Infant experience has not been recorded')
+ const cert=parseCertificationFilter(filters.cert);if(cert&&!hasCertification(nanny,cert))reasons.push('The requested certification has not been recorded')
+ return reasons
+}

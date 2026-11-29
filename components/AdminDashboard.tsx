@@ -23,6 +23,7 @@ const BOOKING_COLORS: Record<BookingStatus, string> = {
 const APPLICATION_COLORS: Record<ApplicationStatus, string> = {
   pending: '#C9963A',
   reviewing: '#E8714A',
+  changes_requested: '#c88225',
   interview: '#7eb6ff',
   approved: '#5ec9b6',
   rejected: '#e07a7a',
@@ -109,11 +110,13 @@ function Bars({ rows }: { rows: Array<{ label: string; value: number; color: str
 }
 
 export default function AdminDashboard({
+  canManageTeam=false,
   accounts,
   applications,
   bookings,
   onOpen,
 }: {
+  canManageTeam?: boolean
   accounts: RegisteredAccount[]
   applications: NannyApplication[]
   bookings: Booking[]
@@ -139,7 +142,7 @@ export default function AdminDashboard({
   return (
     <div className="dash-board">
       <section className="ops-panel">
-        <button type="button" className="dash-title" onClick={() => onOpen('team')}>Accounts</button>
+        {canManageTeam?<button type="button" className="dash-title" onClick={() => onOpen('team')}>Accounts</button>:<h3 className="dash-title">Accounts</h3>}
         <Donut parts={ACCOUNT_SLICES.map(slice => ({
           label: slice.label,
           value: countRole(accounts, slice.role),
@@ -148,7 +151,7 @@ export default function AdminDashboard({
       </section>
 
       <section className="ops-panel">
-        <button type="button" className="dash-title" onClick={() => onOpen('team')}>Registrations</button>
+        {canManageTeam?<button type="button" className="dash-title" onClick={() => onOpen('team')}>Registrations</button>:<h3 className="dash-title">Registrations</h3>}
         <p className="ops-note">New accounts over the last six months.</p>
         <div className="dash-cols" aria-label="Registrations by month">
           {signups.map(month => (

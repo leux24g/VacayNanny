@@ -59,7 +59,7 @@ test('care dates reject impossible, reversed, past and unbounded requests', () =
     ['2027-01-01', '2029-01-01'],
   ])
     assert.ok(validateCareDates(start, end))
-  assert.equal(validateCareDates('2027-06-10', '2027-06-10'), null)
+  assert.match(validateCareDates('2027-06-10', '2027-06-10') || '', /later than/)
 })
 test('matching enforces weekdays, suspension, infant experience and child capacity', () => {
   const nanny = {

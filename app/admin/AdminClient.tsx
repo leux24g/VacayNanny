@@ -52,7 +52,7 @@ import type {
 const APP_STATUSES: ApplicationStatus[] = [
   'pending',
   'reviewing',
-  'interview',
+  'changes_requested',
   'approved',
   'rejected',
 ]
@@ -102,6 +102,7 @@ function isBookStatus(value: string): value is BookingStatus | 'all' {
 }
 
 export default function AdminClient({
+  isOwner = false,
   applications,
   bookings,
   nannies,
@@ -118,6 +119,7 @@ export default function AdminClient({
   failedJobs = [],
   queueHealth = null,
 }: {
+  isOwner?: boolean
   applications: NannyApplication[]
   bookings: Booking[]
   nannies: Nanny[]
@@ -251,7 +253,7 @@ export default function AdminClient({
     }
   }
 
-  const desks: Array<{ id: Desk; label: string; count?: number }> = [
+  const allDesks: Array<{ id: Desk; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
     {
       id: 'followups',
@@ -280,6 +282,7 @@ export default function AdminClient({
     { id: 'content', label: 'Content' },
     { id: 'team', label: 'Accounts', count: accounts.length },
   ]
+  const desks = allDesks.filter(d => isOwner || !['payments','team','pricing','content'].includes(d.id))
 
   return (
     <div className="admin-workspace">
@@ -356,6 +359,7 @@ export default function AdminClient({
           {tab === 'overview' && (
             <>
               <AdminDashboard
+                canManageTeam={isOwner}
                 onOpen={setTab}
                 accounts={accounts}
                 applications={applications}
@@ -612,7 +616,7 @@ export default function AdminClient({
                     <p className="ops-meta">
                       Family {b.parent_confirmed_at ? 'confirmed' : 'has not confirmed'} ·
                       Nanny {b.nanny_response || 'unassigned'}
-                      {b.total_amount_kes != null
+                      {isOwner && b.total_amount_kes != null
                         ? ` · ${formatKes(b.total_amount_kes)}`
                         : ''}
                     </p>
@@ -733,7 +737,7 @@ export default function AdminClient({
                             Replace nanny
                           </button>
                         )}
-                      {openReplacement && (
+                      {isOwner && openReplacement && (
                         <button
                           className="btn-coral"
                           disabled={busy === b.id}
@@ -784,13 +788,14 @@ export default function AdminClient({
             </div>
           )}
 
-          {tab === 'payments' && (
+          {isOwner && tab === 'payments' && (
             <><AdminPayments payments={payments} bookings={bookings} /><AdminCompletionReports bookings={bookings} onOpenBooking={id=>{setBookQuery(id);setBookStatus('all');setTab('bookings')}} /></>
           )}
           {tab === 'nannies' && <AdminNannies nannies={nannies} accounts={accounts} />}
           {tab === 'reviews' && <AdminReviews reviews={reviews} />}
           {tab === 'inbox' && (
             <AdminInbox
+              isOwner={isOwner}
               contactMessages={contactMessages}
               waitlist={waitlist}
               adminId={adminId}
@@ -798,10 +803,11 @@ export default function AdminClient({
             />
           )}
           {tab === 'destinations' && <AdminDestinations destinations={destinations} />}
-          {tab === 'pricing' && <AdminCatalog section="pricing" catalog={adminCatalog} />}
-          {tab === 'content' && <AdminCatalog section="content" catalog={adminCatalog} />}
+          {isOwner && tab === 'pricing' && <AdminCatalog section="pricing" catalog={adminCatalog} />}
+          {isOwner && tab === 'content' && <AdminCatalog section="content" catalog={adminCatalog} />}
           {tab === 'followups' && (
             <AdminWorkflowTasks
+              operators={accounts.filter(a=>a.role==='admin')}
               tasks={tasks}
               queueHealth={queueHealth}
               failedJobs={failedJobs}
@@ -812,7 +818,7 @@ export default function AdminClient({
               }}
             />
           )}
-          {tab === 'team' && (
+          {isOwner && tab === 'team' && (
             <AdminTeam
               accounts={accounts}
               adminId={adminId}

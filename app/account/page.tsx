@@ -137,7 +137,7 @@ export default async function AccountPage() {
     dataError = 'Your booking, quote or payment records could not all be loaded. Refresh before relying on these details or making changes.'
   }
 
-  const name = profile.full_name?.trim() || 'there'
+  const name = profile.full_name?.trim().split(/\s+/)[0] || 'there'
   const since = memberSince(profile.created_at)
   const openTrips = bookings.filter((booking) => OPEN_STATUSES.includes(booking.status))
   const waitingOnYou = openTrips.filter(

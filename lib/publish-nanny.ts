@@ -126,7 +126,7 @@ export async function publishApprovedApplication(
     !app.agreement_reviewed_by ||
     !app.vetting_reviewed_at ||
     !app.vetting_reviewed_by ||
-    !['identity', 'policeClearance', 'references', 'interview', 'qualifications'].every(
+    !['identity', 'policeClearance', 'references', 'qualifications'].every(
       (check) => app.vetting_checks?.[check] === true,
     )
   ) {

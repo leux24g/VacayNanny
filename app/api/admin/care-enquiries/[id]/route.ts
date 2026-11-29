@@ -1,3 +1,4 @@
+import {isWorkspaceOwner} from '@/lib/admin-permissions'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminProfile } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/service'
@@ -30,6 +31,7 @@ export async function PATCH(
     !Number.isInteger(body.version)
   )
     return NextResponse.json({ error: 'Provide valid enquiry details.' }, { status: 400 })
+  if(!isWorkspaceOwner(admin) && (['quote_amount_kes','quote_summary','quote_expires_at'].some(k=>Object.hasOwn(body,k)) || body.care_status==='quoted')) return NextResponse.json({error:'Only the owner can create or change financial quotes.'},{status:403})
   const db = createServerClient()
   let notice = null
   if (changes.care_status === 'quoted') {

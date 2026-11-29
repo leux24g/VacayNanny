@@ -116,12 +116,12 @@ export default function EmailOtpForm({
         </h1>
         <p>
           {challenge
-            ? `Enter the six-digit code sent to ${email}. It expires in 10 minutes.`
+            ? `${!signup&&!reset?'Your password was accepted. Complete the additional email verification. ':''}Enter the six-digit code sent to ${email}. It expires in 10 minutes.`
             : signup
               ? 'Choose your password, then verify your email to create your account.'
               : reset
                 ? 'Choose a new password and verify it with the code sent to your email.'
-                : 'Enter your email and password. We’ll then email a verification code.'}
+                : 'Enter your email and password to sign in securely.'}
         </p>
       </div>
       {!challenge ? (
@@ -232,7 +232,7 @@ export default function EmailOtpForm({
       )}
       {error && (
         <p className="field-error-msg" role="alert">
-          {error}
+          {error}{error.includes('already has an account')&&<> <Link href="/login">Sign in instead</Link></>}
         </p>
       )}
       <button
@@ -247,7 +247,7 @@ export default function EmailOtpForm({
               ? 'Create account'
               : reset
                 ? 'Send reset code'
-                : 'Send sign-in code'}
+                : 'Sign in'}
       </button>
       {challenge && (
         <div className="otp-actions">

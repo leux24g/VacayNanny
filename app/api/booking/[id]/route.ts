@@ -1,3 +1,4 @@
+import {operationalRecord,isWorkspaceOwner} from '@/lib/admin-permissions'
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentProfile, profileOwnsBooking } from '@/lib/auth'
 import { hasSupabaseConfig } from '@/lib/supabase'
@@ -74,7 +75,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,profile?.role!=='admin'||isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -87,7 +88,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,profile?.role!=='admin'||isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -104,7 +105,7 @@ export async function PATCH(
       )
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,profile?.role!=='admin'||isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -112,7 +113,7 @@ export async function PATCH(
       const result = await applyBookingMutation(supabase, id, { action: 'accept' }, actor)
       return NextResponse.json({
         success: true,
-        booking: result.booking,
+        booking: operationalRecord(result.booking,profile?.role!=='admin'||isWorkspaceOwner(profile)),
         event: result.event,
       })
     }
@@ -124,7 +125,7 @@ export async function PATCH(
     )
     return NextResponse.json({
       success: true,
-      booking: result.booking,
+      booking: operationalRecord(result.booking,profile?.role!=='admin'||isWorkspaceOwner(profile)),
       event: result.event,
     })
   } catch (err) {

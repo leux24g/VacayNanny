@@ -1,8 +1,9 @@
+import {submitSpecialistBooking} from '@/lib/specialist-booking'
 import { NextRequest, NextResponse } from 'next/server'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { createServerClient } from '@/lib/supabase/service'
 import { randomUUID } from 'node:crypto'
-import { validateCareDates } from '@/lib/booking-validation'
+import { validateCareDates, parseChildrenAges, youngestAgeLabel } from '@/lib/booking-validation'
 import { destinationError } from '@/lib/destinations'
 import { sealWorkflow } from '@/lib/workflow-secrets'
 import { createSupabaseServer } from '@/lib/supabase/server'
@@ -23,6 +24,7 @@ import { siteUrl, normalizeTier } from '@/lib/constants'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    if(body.childcarePath==='specialist')return submitSpecialistBooking(body,request)
     const parentName = String(body.parentName || body.name || '').trim()
     const email = String(body.email || '')
       .trim()
@@ -34,7 +36,9 @@ export async function POST(request: NextRequest) {
     const childrenCount = String(body.childrenCount || body.children || '')
     const infantCare =
       body.infantCare === true || body.infantCare === 'true' || body.infantCare === '1'
-    const youngestAge = infantCare
+    const childAges=body.bookingFlowVersion===2?parseChildrenAges(body.childrenAges,Number(childrenCount)):null
+    if(body.bookingFlowVersion===2&&!childAges)return NextResponse.json({error:'Provide one age per child (under 18), separated by commas.'},{status:400})
+    const youngestAge = childAges ? youngestAgeLabel(childAges) : infantCare
       ? 'Under 1 year'
       : String(body.youngestAge || body.childrenAges || '')
     const nanniesNeeded = String(body.nanniesNeeded || '1')
@@ -215,6 +219,7 @@ export async function POST(request: NextRequest) {
       check_out: checkOut,
       children_count: childrenCount || null,
       youngest_age: youngestAge || null,
+      children_ages: childAges,
       nannies_needed: nanniesNeeded,
       tier: normalizedTier || assignedTier || null,
       notes: notes || null,

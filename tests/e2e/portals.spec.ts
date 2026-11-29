@@ -9,14 +9,14 @@ test('a complete nanny application requires explicit agreement acceptance and pr
  await panel.getByLabel(/^Date of Birth/).fill('1990-01-01');await panel.getByLabel('Gender').selectOption('Female')
  await panel.getByLabel('Phone Number').fill('712345678');await panel.getByLabel('Email Address').fill('applicant@example.test')
  await panel.getByRole('combobox',{name:/^County/}).selectOption('Kwale');await panel.getByLabel('Town / City').fill('Diani');await panel.getByLabel('English',{exact:true}).check()
- await panel.getByRole('button',{name:'Next: Identity →'}).click()
+
  await panel.getByPlaceholder('e.g. 12345678').fill('12345678')
  for(const label of ['Upload National ID (front)','Upload National ID (back)','Upload a clear headshot photo','Upload identity selfie'])await panel.getByLabel(label,{exact:true}).setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l6kAAAAASUVORK5CYII=','base64')})
- await panel.getByRole('button',{name:'Next: Background →'}).click();await panel.getByRole('button',{name:"No, I don't have one yet"}).click();await panel.getByRole('button',{name:'Next: Experience →'}).click()
- await panel.locator('.form-step select').selectOption('4');await panel.getByLabel('Toddlers (1–3 years)',{exact:true}).check();await panel.getByLabel('General childcare',{exact:true}).check()
- await panel.getByRole('button',{name:'Next: Skills →'}).click();await panel.getByRole('button',{name:'Next: References →'}).click()
+ await panel.getByRole('button',{name:'Continue →',exact:true}).click();await panel.getByRole('button',{name:"No, I don't have one yet"}).click()
+ await panel.locator('.form-step select').first().selectOption('4');await panel.getByLabel('Toddlers (1–3 years)',{exact:true}).check();await panel.getByLabel('General childcare',{exact:true}).check()
+ await panel.getByRole('button',{name:'Continue →',exact:true}).click()
  for(const [i,name]of ['Reference One','Reference Two'].entries()){const block=panel.locator('.reference-block').nth(i);await block.locator('input[type=text]').first().fill(name);await block.locator('select').first().selectOption('Former Employer');await block.locator('input[type=tel]').fill(i?'722222222':'711111111')}
- await panel.getByRole('button',{name:'Next: Availability →'}).click();await panel.getByLabel('Monday',{exact:true}).check();await panel.getByRole('button',{name:'Local only, within my county'}).click();await panel.getByRole('button',{name:/Review.*Application/}).click()
+ await panel.getByLabel('Monday',{exact:true}).check();await panel.getByRole('button',{name:'Local only, within my county'}).click();await panel.getByRole('button',{name:'Continue →',exact:true}).click()
  let preparations=0
  await page.route('**/api/apply/uploads',async route=>{preparations++;expect(route.request().postDataJSON().payload.agreementAccepted).toBe(true);await route.fulfill({status:503,json:{error:'Temporary upload outage. Please retry.'}})})
  await panel.getByRole('button',{name:'Submit Application →'}).click()
@@ -26,7 +26,7 @@ test('a complete nanny application requires explicit agreement acceptance and pr
  for(const name of [/I consent to VacayNanny/,/I agree to VacayNanny/,/I confirm that all information/])await panel.getByRole('checkbox',{name}).check()
  await panel.getByRole('button',{name:'Submit Application →'}).click();await expect(panel.getByRole('alert')).toContainText('Temporary upload outage');expect(preparations).toBe(1)
  await expect(panel.getByLabel('M-Pesa number',{exact:true})).toHaveValue('+254712345678');await expect(panel.getByRole('checkbox',{name:/I have read and understood/})).toBeChecked();await expect(panel.getByRole('button',{name:'Submit Application →'})).toBeEnabled()
- expect(await page.evaluate(()=>sessionStorage.getItem('vn_nanny_form'))).not.toContain('+254712345678')
+ expect(await page.evaluate(()=>sessionStorage.getItem('vn_nanny_form_v2') || '')).not.toContain('+254712345678')
 })
 
 test('the agreement is readable before registration and a nanny cannot skip accepted onboarding',async({page})=>{
@@ -81,7 +81,7 @@ test('nanny portal shows private onboarding, own documents and work functions an
 test('admin sees acceptance evidence, private payout details and queue health',async({page})=>{
  await page.goto('/login');await enterEmailCode(page,'operator@example.test');await expect(page).toHaveURL('/admin')
  await page.getByRole('navigation',{name:'Operations'}).getByRole('button',{name:/Follow-ups/}).click()
- await expect(page.getByRole('heading',{name:'Queue health',exact:true})).toBeVisible()
+ await expect(page.getByText('Background delivery health',{exact:true})).toBeVisible()
  await page.goto('/admin/applications/66666666-6666-4666-8666-666666666666')
  await expect(page.getByRole('heading',{name:'Agreement acceptance evidence'})).toBeVisible()
  await page.getByRole('button',{name:'View private payout details'}).click()

@@ -59,9 +59,16 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
           avatar_url: null,
           created_at: identity.created_at,
         }
+        let isOwner = false
+        if (profile.role === 'admin') {
+          const permissions = await supabase.rpc('staff_permissions')
+          if (permissions.error || permissions.data?.isActive !== true) return null
+          isOwner = permissions.data.isOwner === true
+        }
         // Ownership uses the identity returned by Auth, never editable profile data.
         return {
           ...profile,
+          is_owner: isOwner,
           email: identity.email ?? null,
           emailConfirmed: emailOwnershipProven(identity),
         }
@@ -85,4 +92,9 @@ export async function requireAdminProfile() {
   const profile = await getCurrentProfile()
   if (!profile || profile.role !== 'admin') return null
   return profile
+}
+
+export async function requireOwnerProfile() {
+  const profile = await requireAdminProfile()
+  return profile?.is_owner ? profile : null
 }

@@ -15,7 +15,7 @@ import type {
 const APP_STATUSES: ApplicationStatus[] = [
   'pending',
   'reviewing',
-  'interview',
+  'changes_requested',
   'approved',
   'rejected',
 ]
@@ -81,6 +81,8 @@ export async function PATCH(
   const body = (await request.json().catch(() => ({}))) as {
     status?: unknown
     publish?: unknown
+    reviewFeedback?: unknown
+    interviewReason?: unknown
     adminNotes?: unknown
     interviewAt?: unknown
     notifyInterview?: unknown
@@ -130,6 +132,8 @@ export async function PATCH(
   const previousStatus = app.status as ApplicationStatus
   const updates: Record<string, unknown> = {}
   if (status) updates.status = status
+  if (typeof body.reviewFeedback === 'string') updates.review_feedback = body.reviewFeedback.trim().slice(0,5000)
+  if (typeof body.interviewReason === 'string') updates.interview_reason = body.interviewReason.trim().slice(0,2000)
   if (adminNotes !== undefined) updates.admin_notes = adminNotes
   if (interviewProvided) {
     updates.interview_at = interviewAt
@@ -139,7 +143,7 @@ export async function PATCH(
       previousStatus !== 'approved' &&
       previousStatus !== 'rejected'
     ) {
-      updates.status = 'interview'
+      updates.status = 'reviewing'
     }
   }
 

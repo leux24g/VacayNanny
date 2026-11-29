@@ -1,3 +1,4 @@
+import {isWorkspaceOwner, operationalRecord} from '@/lib/admin-permissions'
 import type { OpsTask, FailedJob } from '@/components/AdminWorkflowTasks'
 import { requireProfile } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/service'
@@ -5,6 +6,7 @@ import AdminClient from './AdminClient'
 import { advanceDueBookings } from '@/lib/booking-ops'
 import { getAdminCatalog } from '@/lib/catalog-data'
 import { loadRegisteredAccounts } from '@/lib/registered-accounts'
+import { loadOpsTasks } from '@/lib/ops-tasks'
 import type { PaymentAttempt } from '@/lib/paystack'
 import type { SiteCatalog } from '@/lib/catalog'
 import type {
@@ -22,6 +24,7 @@ export const metadata = { title: 'Admin | VacayNanny' }
 
 export default async function AdminPage() {
   const admin = await requireProfile(['admin'])
+  const isOwner = isWorkspaceOwner(admin)
   let applications: NannyApplication[] = []
   let bookings: Booking[] = []
   let nannies: Nanny[] = []
@@ -74,7 +77,7 @@ export default async function AdminPage() {
     ] = records
     applications = (apps || []) as NannyApplication[]
     bookings = (books || []) as Booking[]
-    nannies = (nannyRows || []) as Nanny[]
+    nannies = ((nannyRows || []) as Nanny[]).map(n=>({...n,review_status:applications.find(a=>a.id===n.application_id)?.status}))
     reviews = ((reviewRows || []) as Review[]).sort(
       (a, b) => Number(a.is_published) - Number(b.is_published),
     )
@@ -89,30 +92,25 @@ export default async function AdminPage() {
       loadRegisteredAccounts(supabase),
     ])
     const [taskRows, jobRows] = await Promise.all([
-      supabase
-        .from('ops_tasks')
-        .select('*')
-        .neq('status', 'resolved')
-        .order('created_at', { ascending: false })
-        .limit(200),
+      loadOpsTasks(supabase),
       supabase
         .from('workflow_jobs')
         .select('id,kind,status,attempts,last_error,created_at,delivery_started_at,delivery_accepted_at')
         .eq('status', 'failed')
         .limit(100),
     ])
-    if (taskRows.error || jobRows.error)
+    if (jobRows.error)
       dataError =
         'Workflow follow-ups could not be loaded. Refresh before relying on the queue status.'
-    tasks = (taskRows.data || []) as OpsTask[]
+    tasks = taskRows
     failedJobs = (jobRows.data || []) as FailedJob[]
     adminCatalog = catalog
     accounts = registered
-    const paymentRows = await supabase
+    const paymentRows = isOwner ? await supabase
       .from('payment_attempts')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(200)
+      .limit(200) : {data:[],error:null}
     payments = (paymentRows.data || []) as PaymentAttempt[]
     if (paymentRows.error)
       dataError =
@@ -124,11 +122,12 @@ export default async function AdminPage() {
 
   return (
     <AdminClient
-      applications={applications}
-      bookings={bookings}
+      isOwner={isOwner}
+      applications={operationalRecord(applications,isOwner)}
+      bookings={operationalRecord(bookings,isOwner)}
       nannies={nannies}
       reviews={reviews}
-      contactMessages={contactMessages}
+      contactMessages={operationalRecord(contactMessages,isOwner)}
       waitlist={waitlist}
       destinations={destinations}
       accounts={accounts}

@@ -363,6 +363,7 @@ test('real application routes save specialist enquiries, waitlist entries and se
     'x-nf-client-connection-ip': `2001:db8:${randomBytes(6).toString('hex').match(/.{4}/g)!.join(':')}::1`,
   }
   let submittedApplication: string | undefined
+  const specialistIds:string[]=[]
   let customBookingId: string | undefined
   let uploadedEntries: Array<{ bucket: string; path: string }> = []
   try {
@@ -429,19 +430,21 @@ test('real application routes save specialist enquiries, waitlist entries and se
     const custom = await fetch(`${base}/api/booking`, {
       method:'POST', headers,
       body:JSON.stringify({parentName:'Local custom destination test', email:`custom-${email}`,
-        phone:'+254700000000', childrenCount:'1', destination:'  Tigoni, Kiambu  ',
-        checkIn:date(24), checkOut:date(24), tier:'bronze', careType:'standard'}),
+        phone:'+254700000000', childrenCount:'1', bookingFlowVersion:2, childrenAges:'6', destination:'  Tigoni, Kiambu  ',
+        checkIn:date(24), checkOut:date(25), tier:'bronze', careType:'standard'}),
     })
     assert.equal(custom.status,200)
     const customResult = await custom.json()
     customBookingId = customResult.trackingPath.split('?')[0].split('/').at(-1)
-    const customStored = await admin.from('bookings').select('id,destination,status,nanny_id,payment_status')
+    const customStored = await admin.from('bookings').select('id,destination,status,nanny_id,payment_status,children_ages,youngest_age')
       .eq('id',customBookingId!).single()
     assert.ifError(customStored.error)
     assert.equal(customStored.data!.destination,'Tigoni, Kiambu')
     assert.equal(customStored.data!.status,'pending')
     assert.equal(customStored.data!.nanny_id,null)
     assert.equal(customStored.data!.payment_status,'unpaid')
+    assert.deepEqual(customStored.data!.children_ages,[6])
+    assert.equal(customStored.data!.youngest_age,'6–9 years')
     const queued = await admin.from('workflow_jobs').select('kind,status,payload')
       .eq('dedupe_key',`booking-received:${customBookingId}`).single()
     assert.ifError(queued.error)
@@ -458,6 +461,16 @@ test('real application routes save specialist enquiries, waitlist entries and se
       .single()
     assert.ifError(messages.error)
     assert.equal(messages.data?.subject, 'Specialist care quote: Adult & Elderly Care')
+    const specialist={bookingFlowVersion:2,childcarePath:'specialist',requestKey:randomUUID(),parentName:'TEST RECORD specialist family',email:`special-${email}`,phone:'+254700000000',destination:'Diani',checkIn:date(33),checkOut:date(35),childrenCount:'2',childrenAges:'6, 0.5',nanniesNeeded:'2',support:{needs:['Cerebral palsy','Developmental delays'],otherDetails:'',assistance:'Support during the holiday and usual care routines',mobility:'Assistance moving between activities',communication:'Use short spoken instructions',feedingRequired:true,feeding:'Follow the existing family feeding plan',medication:'No medication assistance requested',equipment:'Family supplies the usual equipment',emergency:'Follow the existing family emergency plan'}}
+    const sendSpecialist=(value:unknown)=>fetch(`${base}/api/booking`,{method:'POST',headers,body:JSON.stringify(value)})
+    const assessed=await sendSpecialist(specialist);assert.equal(assessed.status,200)
+    const assessment=await assessed.json(),specialistId=assessment.trackingPath.split('?')[0].split('/').at(-1);specialistIds.push(specialistId)
+    assert.equal(assessment.assessmentRequired,true)
+    const repeated=await sendSpecialist(specialist);assert.equal(repeated.status,200);assert.equal((await repeated.json()).trackingPath,assessment.trackingPath)
+    const changed=await sendSpecialist({...specialist,checkOut:date(36)});assert.equal(changed.status,409)
+    const assessmentRow=await admin.from('contact_messages').select('childcare_details,quote_amount_kes,service_start,service_end').eq('id',specialistId).single();assert.ifError(assessmentRow.error);assert.equal(assessmentRow.data!.quote_amount_kes,null);assert.deepEqual(assessmentRow.data!.childcare_details.support.needs,['Cerebral palsy','Developmental delays']);assert.equal(assessmentRow.data!.service_end,date(35))
+    assert.equal((await admin.from('workflow_jobs').select('id').eq('dedupe_key',`care-received:${specialistId}`)).data!.length,1)
+    const invalidDates=await sendSpecialist({...specialist,requestKey:randomUUID(),checkOut:specialist.checkIn});assert.equal(invalidDates.status,400)
     const bytes = Buffer.from([255, 216, 255, 224, 0, 16, 0, 0])
     const payload = { ...completeApplication, email, submissionKey: randomUUID() }
     const prepared = await fetch(`${base}/api/apply/uploads`, {
@@ -503,6 +516,7 @@ test('real application routes save specialist enquiries, waitlist entries and se
       .download(staged.entries[0].path)
     assert.ok(privatePhoto.error)
   } finally {
+    for(const id of specialistIds){await admin.from('contact_messages').delete().eq('id',id);await admin.from('workflow_jobs').delete().in('dedupe_key',[`care-received:${id}`,`contact-notice:${id}`])}
     if(customBookingId) await admin.from('workflow_jobs').delete().eq('dedupe_key',`booking-received:${customBookingId}`)
     await admin.from('bookings').delete().eq('email',`custom-${email}`)
     for (const entry of uploadedEntries)

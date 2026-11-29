@@ -22,7 +22,7 @@ export function validateCareDates(
 ): string | null {
   if (!validIsoDate(checkIn) || !validIsoDate(checkOut))
     return 'Choose valid check-in and check-out dates.'
-  if (checkOut < checkIn) return 'Check-out must be on or after check-in.'
+  if (checkOut <= checkIn) return 'Check-out must be later than check-in.'
   if (!allowPast && checkIn < todayInNairobi())
     return 'Care dates must be today or later.'
   if ((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000 > 366)
@@ -54,4 +54,22 @@ export function requiredCapacity(children: unknown, nannies: unknown) {
   return Number.isInteger(count) && count > 0 && Number.isInteger(carers) && carers > 0
     ? Math.ceil(count / carers)
     : null
+}
+
+/** A date-only increment, independent of browser/server time zones. */
+export function nextCareDate(date: string): string {
+  if (!validIsoDate(date)) return ''
+  return new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)
+}
+
+export function parseChildrenAges(value:unknown,count:number):number[]|null {
+ if(typeof value!=='string')return null
+ const parts=value.split(',').map(s=>s.trim())
+ if(parts.length!==count||parts.some(s=>!/^\d{1,2}(?:\.\d{1,2})?$/.test(s)))return null
+ const ages=parts.map(Number)
+ return ages.every(age=>age>=0&&age<18)?ages:null
+}
+export function youngestAgeLabel(ages:number[]) {
+ const age=Math.min(...ages)
+ return age<1?'Under 1 year':age<3?'1–2 years':age<6?'3–5 years':age<10?'6–9 years':age<15?'10–14 years':'15–17 years'
 }

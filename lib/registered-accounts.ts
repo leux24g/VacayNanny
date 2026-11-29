@@ -23,6 +23,8 @@ export async function loadRegisteredAccounts(
     ((profileRows || []) as Profile[]).map((profile) => [profile.id, profile]),
   )
 
+  const staff=await supabase.from('staff_access').select('user_id,is_owner,is_active')
+  if(staff.error)throw new Error('Administrator permissions could not be loaded.')
   const users = []
   for (let page = 1; page <= 20; page += 1) {
     const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 })
@@ -39,6 +41,8 @@ export async function loadRegisteredAccounts(
         | undefined
       return {
         id: user.id,
+        isOwner: staff.data?.find(s=>s.user_id===user.id)?.is_owner===true,
+        staffActive: staff.data?.find(s=>s.user_id===user.id)?.is_active,
         fullName: profile?.full_name || String(metadata?.full_name || ''),
         email: user.email || null,
         phone: profile?.phone || null,

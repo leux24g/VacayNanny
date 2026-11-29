@@ -1,8 +1,8 @@
 'use client'
 
-import {clientFetch} from '@/lib/client-request'
+import {clientFetch,clientJson} from '@/lib/client-request'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { RegisteredAccount, UserRole } from '@/lib/types'
 
@@ -50,6 +50,12 @@ export default function AdminTeam({
   const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [notice,setNotice]=useState('')
+  const [renderTime]=useState(()=>Date.now())
+  const [invitations,setInvitations]=useState<Array<{id:string;email:string;expires_at:string;accepted_at:string|null;revoked_at:string|null}>>([])
+  useEffect(()=>{void clientFetch('/api/admin/team').then(async r=>{if(!r.ok)throw new Error('Team invitations could not be loaded.');const d=await clientJson(r);setInvitations(d.invitations||[])}).catch(e=>setError(e.message))},[accounts])
+  async function manage(id:string,action:string){setBusy(id);setError('');try{const r=await clientFetch('/api/admin/team',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})});const d=await clientJson(r);if(!r.ok)throw new Error(d.error);setNotice('Access updated.');router.refresh()}catch(e){setError(e instanceof Error?e.message:'Could not update access.')}finally{setBusy(null)}}
+
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -115,6 +121,10 @@ export default function AdminTeam({
 
   return (
     <div className="ops-stack">
+      <form className="form-card" onSubmit={async event=>{event.preventDefault();const form=event.currentTarget,email=String(new FormData(form).get('email')||'');setBusy('invite');setError('');try{const r=await clientFetch('/api/admin/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const d=await clientJson(r);if(!r.ok)throw new Error(d.error);setNotice(d.message);form.reset();router.refresh()}catch(e){setError(e instanceof Error?e.message:'Could not invite administrator.')}finally{setBusy(null)}}}><h3>Invite an administrator</h3><p>Each person uses their own verified account. Financial access is reserved for the owner.</p><label>Email address<input name="email" type="email" maxLength={254} required/></label><button className="btn-coral" disabled={busy==='invite'}>Send invitation</button></form>
+      {notice&&<p role="status">{notice}</p>}
+      {!!invitations.length&&<details className="padded-disclosure"><summary>Team invitations</summary>{invitations.map(invite=><div key={invite.id}><p>{invite.email} · {invite.accepted_at?'Accepted':invite.revoked_at?'Revoked':Date.parse(invite.expires_at)<renderTime?'Expired':'Pending'}</p>{!invite.accepted_at&&!invite.revoked_at&&<button className="btn-ghost" disabled={busy===invite.id} onClick={()=>manage(invite.id,'revoke_invitation')}>Revoke invitation</button>}</div>)}</details>}
+
       <p className="ops-note">Every login, including people who registered before profiles existed. Family and nanny come from the account role.</p>
       <div className="ops-filters">
         <div className="ops-filter-pills" role="tablist" aria-label="Account type">
@@ -154,7 +164,7 @@ export default function AdminTeam({
               <h3>{account.fullName || 'Unnamed account'}{account.id === adminId ? ' · You' : ''}</h3>
               <p>{account.email || 'No email'}{account.phone ? ` · ${account.phone}` : ''}</p>
             </div>
-            <span className={`ops-pill${account.role === 'admin' ? ' is-live' : ''}`}>{roleLabel(account.role)}</span>
+            <span className={`ops-pill${account.role === 'admin' ? ' is-live' : ''}`}>{account.isOwner?'Owner':account.staffActive===false?'Access inactive':roleLabel(account.role)}</span>
           </header>
           <p className="ops-meta">Registered {when(account.registeredAt)}</p>
           <p className="ops-meta">Last login {when(account.lastSignInAt)}</p>
@@ -166,12 +176,13 @@ export default function AdminTeam({
               </button>
             </div>
           )}
+          {!account.isOwner&&(account.role==='admin'||account.staffActive===false)&&<div className="booking-actions"><button className="btn-ghost" disabled={busy===account.id} onClick={()=>manage(account.id,account.staffActive===false?'activate':'deactivate')}>{account.staffActive===false?'Activate administrator':'Deactivate administrator'}</button><button className="btn-ghost" disabled={busy===account.id} onClick={()=>manage(account.id,'remove')}>Remove admin access</button></div>}
           <label className="ops-status-field">
             <span>Role</span>
             <select
               aria-label={`Role for ${account.fullName || account.email || 'account'}`}
               value={account.role}
-              disabled={busy === account.id}
+              disabled={busy === account.id || account.isOwner}
               onChange={e => {
                 const next = e.target.value
                 if (next === 'parent' || next === 'nanny' || next === 'admin') setRole(account.id, next)

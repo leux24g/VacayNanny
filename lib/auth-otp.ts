@@ -60,6 +60,8 @@ export async function requestAuthOtp(
       throw new AuthOtpError('Account verification is temporarily unavailable.', 503)
     identity = result.data.user
   }
+  if (purpose === 'signup' && identity?.email_confirmed_at)
+    throw new AuthOtpError('This email address already has an account. Please sign in instead.', 409)
   let session: AuthOtpPayload['session']
   const setupPassword = purpose === 'signup' && !identity?.email_confirmed_at
   // This client never writes browser cookies. Password-only tokens stay server-side.
@@ -166,8 +168,10 @@ export async function establishOtpSession(
       email: payload.email, password, email_confirm: true,
       user_metadata: { full_name: payload.newAccount.fullName },
     })
-    if (created.error || !created.data.user)
-      throw new AuthOtpError('Could not create your account. If you already registered, sign in or reset your password.', 409)
+    if (created.error || !created.data.user) {
+      const duplicate=/already|exists|registered/i.test(created.error?.message||'')
+      throw new AuthOtpError(duplicate?'This email address already has an account. Please sign in instead.':'Could not create your account. Your details are preserved; please retry.',duplicate?409:503)
+    }
     const signed = await detached.auth.signInWithPassword({ email: payload.email, password })
     if (signed.error || !signed.data.session) throw new Error('Could not finish verification. Please sign in.')
     session = { access_token: signed.data.session.access_token, refresh_token: signed.data.session.refresh_token }

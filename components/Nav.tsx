@@ -159,11 +159,11 @@ export default function Nav({ onBook }: NavProps) {
       </ul>
       {onBook ? (
         <button className="nav-cta" onClick={onBook}>
-          Start a booking ↗
+          Book a nanny ↗
         </button>
       ) : (
         <Link
-          href="/nannies"
+          href="/book"
           className="nav-cta"
           style={{
             textDecoration: 'none',

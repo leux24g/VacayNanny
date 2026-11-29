@@ -8,7 +8,7 @@ import {
 } from '@/lib/application-email-templates'
 import { loadNannyAgreement } from '@/lib/nanny-agreement'
 
-const ADMIN_EMAIL = 'hello@vacaynanny.net'
+const ADMIN_EMAIL = 'vacaynannybookings@gmail.com'
 const FROM_ADDRESS = 'VacayNanny <noreply@vacaynanny.net>'
 
 // ── Shared wrapper ──────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ function htmlWrapper(content: string): string {
         <td style="padding:24px 40px;border-top:1px solid rgba(23,50,77,0.07);background:rgba(0,0,0,0.2);">
           <p style="margin:0;font-size:12px;color:rgba(23,50,77,0.3);line-height:1.6;">
             VacayNanny · Trusted holiday childcare across East Africa &amp; beyond<br>
-            +254 796 930 612 · <a href="mailto:hello@vacaynanny.net" style="color:#E8714A;text-decoration:none;">hello@vacaynanny.net</a>
+            +254 796 930 612 · <a href="mailto:vacaynannybookings@gmail.com" style="color:#E8714A;text-decoration:none;">vacaynannybookings@gmail.com</a>
           </p>
         </td>
       </tr>
@@ -278,20 +278,23 @@ export async function sendApplicationStatusEmail(data: {
   decisionVersion?:number
   fullName: string
   email: string
-  status: 'approved' | 'rejected'
+  status: 'approved' | 'rejected' | 'changes_requested'
   slug?: string | null
   notes?: string | null
   applicationId?: string
   needsSafeguarding?: boolean
 }) {
   const approved = data.status === 'approved'
-  const content = approved
+  const content = data.status === 'changes_requested' ? {
+    html: htmlWrapper(`<h2>Updates needed to your application</h2><p>Hi ${escapeHtml(data.fullName)}, please update the following information:</p><p>${escapeHtml(data.notes || '').replaceAll('\n','<br>')}</p><p><a href="${siteUrl('/nanny')}">Open your application</a></p>`),
+    text: `Hi ${data.fullName}, please update your application:\n${data.notes || ''}\n${siteUrl('/nanny')}`,
+  } : approved
     ? applicationApprovedTemplate(data.fullName)
     : {
         html: htmlWrapper(
-          `<h2>Application update</h2><p>Hi ${escapeHtml(data.fullName)}, we are not able to approve your application at this time.</p><p>Please contact hello@vacaynanny.net if you have questions.</p>`,
+          `<h2>Application update</h2><p>Hi ${escapeHtml(data.fullName)}, we are not able to approve your application at this time.</p><p>Please contact vacaynannybookings@gmail.com if you have questions.</p>`,
         ),
-        text: `Hi ${escapeHtml(data.fullName)}, we are not able to approve your application at this time. Please contact hello@vacaynanny.net if you have questions.`,
+        text: `Hi ${escapeHtml(data.fullName)}, we are not able to approve your application at this time. Please contact vacaynannybookings@gmail.com if you have questions.`,
       }
   const attachments = approved ? [await loadNannyAgreement()] : undefined
   const result = await sendOrSkip({

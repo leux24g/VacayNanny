@@ -1,5 +1,7 @@
 'use client'
 
+import {publicationStatus} from '@/lib/application-status'
+
 import FormError from './FormError'
 
 import {clientFetch} from '@/lib/client-request'
@@ -179,8 +181,8 @@ export default function AdminNannies({
                       'Location not set'}
                   </p>
                 </div>
-                <span className={`ops-pill${nanny.is_active ? ' is-live' : ''}`}>
-                  {nanny.is_active ? 'Live' : 'Hidden'}
+                <span className={`ops-pill status-${publicationStatus(nanny).tone}`}>{/* Text and colour both carry status. */}
+                  {publicationStatus(nanny).label}
                 </span>
               </header>
               <p className="ops-meta">

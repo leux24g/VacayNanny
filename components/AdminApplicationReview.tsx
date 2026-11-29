@@ -1,8 +1,10 @@
 'use client'
 
+import {applicationStatusLabel} from '@/lib/application-status'
 import {clientFetch} from '@/lib/client-request'
 
 import { useState } from 'react'
+import EnquiryReplies from './EnquiryReplies'
 import AdminAgreementEvidence from '@/components/AdminAgreementEvidence'
 import type { AgreementSummary } from '@/lib/nanny-onboarding'
 import MediaImage from '@/components/MediaImage'
@@ -30,7 +32,7 @@ import type {
 const APP_STATUSES: ApplicationStatus[] = [
   'pending',
   'reviewing',
-  'interview',
+  'changes_requested',
   'approved',
   'rejected',
 ]
@@ -49,11 +51,13 @@ function Row({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default function AdminApplicationReview({
+  isOwner = false,
   application,
   references,
   documents,
   acceptance = null,
 }: {
+  isOwner?: boolean
   application: NannyApplication
   references: NannyReference[]
   documents: NannyDocument[]
@@ -70,11 +74,15 @@ export default function AdminApplicationReview({
   )
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [success,setSuccess]=useState('')
+  const [feedback,setFeedback]=useState(application.review_feedback || '')
+  const [interviewReason,setInterviewReason]=useState(application.interview_reason || '')
   const [preview, setPreview] = useState<NannyDocument | null>(null)
   async function saveAgreement(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy('agreement')
     setError('')
+    setSuccess('')
     try {
       const res = await clientFetch(`/api/admin/applications/${application.id}/agreement`, {
         method: 'POST',
@@ -85,6 +93,7 @@ export default function AdminApplicationReview({
         setError(json.error || 'Could not record agreement.')
         return
       }
+      setSuccess(json.message || 'Signed agreement saved.');
       router.refresh()
     } catch {
       setError('Could not reach the server. Please try again.')
@@ -96,11 +105,15 @@ export default function AdminApplicationReview({
   async function patch(body: Record<string, unknown>, busyKey: string) {
     setBusy(busyKey)
     setError('')
+    setSuccess('')
     try {
       const res = await clientFetch(`/api/admin/applications/${application.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          adminNotes: notes,
+          reviewFeedback: feedback,
+          interviewReason,
           ...body,
           vettingChecks: checks,
           estimatedTier: reviewedTier,
@@ -111,6 +124,7 @@ export default function AdminApplicationReview({
         setError(json.error || 'Could not save this application.')
         return
       }
+      setSuccess(busyKey==='checks'?'Verification checks saved.':busyKey==='publish'?'Nanny profile activated.':'Application saved.');
       router.refresh()
     } catch {
       setError('Could not reach the server. Please try again.')
@@ -123,6 +137,7 @@ export default function AdminApplicationReview({
     <div className="profile-layout">
       <div>
         {application.legacy_nanny_id&&<div className="ops-note"><p>This record belongs to an existing nanny profile. {application.legacy_completed_at?'The nanny has submitted their required details and agreement acceptance. Complete the normal verification and signed-document review.':'The nanny still needs to complete their legal details, references, documents and agreement acceptance in their portal.'}</p><p>Review and update the existing profile; no second account is needed.</p></div>}
+        {success && <p role="status" className="info-note">{success}</p>}
         {error && (
           <p role="alert" className="field-error-msg" style={{ marginBottom: 16 }}>
             {error}
@@ -235,14 +250,7 @@ export default function AdminApplicationReview({
                       WhatsApp
                     </a>
                   )}
-                  {ref.email && (
-                    <a
-                      className="btn-ghost"
-                      href={`mailto:${ref.email}?subject=${encodeURIComponent(`VacayNanny reference: ${application.full_name}`)}`}
-                    >
-                      Email
-                    </a>
-                  )}
+                  {ref.email && <EnquiryReplies kind="reference" id={ref.id} subject={`VacayNanny reference: ${application.full_name}`}/>}
                 </div>
               </div>
             )
@@ -316,7 +324,7 @@ export default function AdminApplicationReview({
           <h3>Decision</h3>
           <div className="review-row">
             <span className="review-key">Status</span>
-            <span className="review-val">{application.status}</span>
+            <span className="review-val">{applicationStatusLabel(application.status)}</span>
           </div>
           <Row label="Estimated tier" value={application.estimated_tier} />
           <Row label="Submitted" value={application.created_at.slice(0, 10)} />
@@ -333,7 +341,7 @@ export default function AdminApplicationReview({
                 disabled={Boolean(busy) || (s === 'approved' && !acceptance?.current)}
                 onClick={() => patch({ status: s }, s)}
               >
-                {s}
+                {({pending:'Submitted',reviewing:'Under review',changes_requested:'Request changes',approved:'Approve: pending activation',rejected:'Reject',interview:'Exceptional clarification'})[s]}
               </button>
             ))}
           </div>
@@ -349,7 +357,6 @@ export default function AdminApplicationReview({
             identity: 'ID and identity selfie verified',
             policeClearance: 'Police clearance checked',
             references: 'Both references contacted and checked',
-            interview: 'Interview completed',
             qualifications: 'Qualifications and tier eligibility verified',
           }).map(([key, label]) => (
             <label className="force-assign" key={key}>
@@ -394,12 +401,12 @@ export default function AdminApplicationReview({
                 Signed agreement reviewed on{' '}
                 {formatNairobiInterview(application.agreement_reviewed_at)} EAT.
               </p>
-              <a
+              {isOwner && <a
                 className="btn-ghost"
                 href={`/api/admin/applications/${application.id}/agreement`}
               >
                 Download signed agreement
-              </a>
+              </a>}
               <button
                 type="button"
                 className="btn-coral"
@@ -411,7 +418,9 @@ export default function AdminApplicationReview({
             </>
           ) : (
             <form onSubmit={saveAgreement} className="agreement-form">
-              {application.agreement_submitted_path && <><a className="btn-ghost" href={`/api/admin/applications/${application.id}/agreement?submitted=true`} target="_blank" rel="noopener noreferrer">Open nanny-submitted signed PDF</a><label className="force-assign"><input type="checkbox" name="useSubmitted" value="true" defaultChecked />Use the nanny-submitted copy for this review</label></>}
+              {application.agreement_submitted_name && <p>Uploaded: {application.agreement_submitted_name}</p>}
+              {!isOwner && <p>The owner reviews agreement signatures and confidential payout details after approval. You can upload the signed PDF now.</p>}
+              {isOwner && application.agreement_submitted_path && <><a className="btn-ghost" href={`/api/admin/applications/${application.id}/agreement?submitted=true`} target="_blank" rel="noopener noreferrer">Open nanny-submitted signed PDF</a><label className="force-assign"><input type="checkbox" name="useSubmitted" value="true" defaultChecked />Use the nanny-submitted copy for this review</label></>}
               <label>
                 Signed agreement (PDF, up to 4 MB)
                 <input
@@ -419,7 +428,7 @@ export default function AdminApplicationReview({
                   name="agreement"
                   accept="application/pdf"
                   required={!application.agreement_submitted_path}
-                  disabled={application.status !== 'approved'}
+                  disabled={application.status === 'rejected'}
                 />
               </label>
               <label className="force-assign">
@@ -427,23 +436,22 @@ export default function AdminApplicationReview({
                   type="checkbox"
                   name="reviewed"
                   value="true"
-                  required
-                  disabled={application.status !== 'approved'}
+                  disabled={!isOwner || application.status !== 'approved'}
                 />
                 I have reviewed the required details, approved tier, nanny signature and witness details and signature in this PDF.
               </label>
               <button
                 className="btn-coral"
                 type="submit"
-                disabled={Boolean(busy) || application.status !== 'approved'}
+                disabled={Boolean(busy) || application.status === 'rejected'}
               >
-                {busy === 'agreement' ? 'Saving…' : 'Record agreement review'}
+                {busy === 'agreement' ? 'Saving…' : 'Save signed PDF / review'}
               </button>
             </form>
           )}
         </div>
-        <div className="form-card">
-          <h3>Interview</h3>
+        <details className="form-card padded-disclosure" open={Boolean(application.interview_at)}>
+          <summary>Exceptional interview only</summary><p>Routine interviews are not required for any tier. Record the material concern before arranging a clarification.</p><label className="field">Reason an exceptional interview is needed<textarea value={interviewReason} maxLength={2000} onChange={e=>setInterviewReason(e.target.value)}/></label>
           {application.interview_at && (
             <p className="info-note" style={{ marginBottom: 14 }}>
               Scheduled for {formatNairobiInterview(application.interview_at)} EAT
@@ -462,11 +470,11 @@ export default function AdminApplicationReview({
           <div className="booking-actions">
             <button
               className="btn-coral"
-              disabled={busy === 'interview' || !interviewAt}
+              disabled={busy === 'interview' || !interviewAt || interviewReason.trim().length<5}
               onClick={() =>
                 patch(
                   { interviewAt, notifyInterview: true, adminNotes: notes },
-                  'interview',
+                  'changes_requested',
                 )
               }
             >
@@ -474,19 +482,20 @@ export default function AdminApplicationReview({
             </button>
             <button
               className="btn-ghost"
-              disabled={busy === 'interview-save' || !interviewAt}
+              disabled={busy === 'interview-save' || !interviewAt || interviewReason.trim().length<5}
               onClick={() => patch({ interviewAt, adminNotes: notes }, 'interview-save')}
             >
               Save time only
             </button>
           </div>
-        </div>
+        </details>
 
+        <div className="form-card"><h3>Changes requested from the nanny</h3><p>List the exact missing, unclear or expired information. The nanny sees this feedback in their portal and notification.</p><label className="field">Required changes<textarea value={feedback} maxLength={5000} onChange={e=>setFeedback(e.target.value)}/></label></div>
         <div className="form-card">
           <h3>Internal notes</h3>
           <div className="field">
             <label htmlFor="admin-notes">
-              Visible to admin; included on reject / interview emails if filled
+              Internal decision reason (required when rejecting; kept private)
             </label>
             <textarea
               id="admin-notes"

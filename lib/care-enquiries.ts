@@ -11,6 +11,7 @@ export type CareStatus =
   | 'fulfilled'
   | 'closed'
 export type CareEnquiry = {
+  childcare_details?: Record<string,unknown> | null
   id: string
   name: string
   email: string
@@ -35,6 +36,7 @@ export type CareEnquiry = {
 }
 export type FamilyCareEnquiry = Pick<
   CareEnquiry,
+  | 'childcare_details'
   | 'id'
   | 'name'
   | 'care_service'
@@ -49,9 +51,10 @@ export type FamilyCareEnquiry = Pick<
   | 'service_end'
 >
 export const FAMILY_CARE_COLUMNS =
-  'id,name,care_service,care_status,quote_summary,quote_amount_kes,quote_expires_at,quoted_at,accepted_at,quote_version,service_start,service_end'
+  'childcare_details,id,name,care_service,care_status,quote_summary,quote_amount_kes,quote_expires_at,quoted_at,accepted_at,quote_version,service_start,service_end'
 export function familyCareEnquiry(row: CareEnquiry): FamilyCareEnquiry {
   const {
+    childcare_details,
     id,
     name,
     care_service,
@@ -66,6 +69,7 @@ export function familyCareEnquiry(row: CareEnquiry): FamilyCareEnquiry {
     service_end,
   } = row
   return {
+    childcare_details,
     id,
     name,
     care_service,

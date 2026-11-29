@@ -37,3 +37,24 @@ body details.padded-disclosure > ul { padding-inline-start:20px; }
   body details.padded-disclosure > summary { padding:16px; }
   body details.padded-disclosure > :not(summary) { margin-inline:16px; max-width:calc(100% - 32px); }
 }
+
+/* Explicit light controls stay readable with browser autofill and dark system themes. */
+body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]):not([type=submit]), body textarea {
+  color-scheme:light; background-color:#fffdf8; color:#17324d; caret-color:#17324d; min-width:0; max-width:100%;
+}
+body input::placeholder, body textarea::placeholder {color:#526479; opacity:1;}
+body input:-webkit-autofill { -webkit-text-fill-color:#17324d; box-shadow:0 0 0 1000px #fffdf8 inset; caret-color:#17324d; }
+body textarea:focus-visible, body input:focus-visible {outline-color:#476b54;}
+.ops-card-head {flex-wrap:wrap; gap:12px;}
+.ops-card, .account-hero, .booking-card {min-width:0; overflow-wrap:anywhere;}
+.ops-card h3, .form-card h3, .account-hero h1 {max-width:100%;}
+.form-step + .form-step {margin-top:28px;}
+
+.ops-pill.status-live {background:#dff2e5; color:#164d2e; border:1px solid #39834e; opacity:1; font-weight:700;}
+.ops-pill.status-pending {background:#fff1cf; color:#684300; border:1px solid #aa7d21; opacity:1; font-weight:700;}
+.ops-pill.status-unpublished {background:#e8eced; color:#344650; border:1px solid #7f8c92; opacity:1; font-weight:700;}
+.ops-pill.status-suspended {background:#fde1df; color:#8a2424; border:1px solid #ad4b43; opacity:1; font-weight:700;}
+.specialist-enquiry label, .agreement-form label {display:grid; gap:8px; margin-block:12px;}
+
+.contact-grid > *, .contact-form, .contact-aside, .contact-channel {min-width:0; max-width:100%;}
+.contact-channel, .contact-channel a, .contact-channel span, .contact-note {overflow-wrap:anywhere; white-space:normal;}

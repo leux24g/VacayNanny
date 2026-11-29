@@ -11,6 +11,7 @@ export class DeliveryUncertainError extends Error {}
 export class DeliveryNotStartedError extends Error {}
 
 export type EmailMessage = {
+  officialCorrespondence?: boolean
   from?: string
   to: string
   subject: string
@@ -19,7 +20,7 @@ export type EmailMessage = {
   replyTo?: string
   attachments?: { filename: string; content: Buffer }[]
   applicationApprovalId?: string
-  applicationStatus?: { id:string; status:'approved'|'rejected'; version?:number }
+  applicationStatus?: { id:string; status:'approved'|'rejected'|'changes_requested'; version?:number }
 }
 export type StoredEmail = Omit<EmailMessage, 'attachments'> & {
   attachments?: { filename: string; content: string }[]
@@ -53,9 +54,10 @@ export async function deliverEmail(stored: StoredEmail, idempotencyKey: string) 
   const settings = emailSettings()
   if (settings.mode !== 'send' || (settings.provider === 'resend' && !settings.apiKey))
     throw new Error('Email delivery is not configured.')
-  const { applicationApprovalId: _approval, applicationStatus:_status, ...message } = stored
+  const { applicationApprovalId: _approval, applicationStatus:_status, officialCorrespondence:_correspondence, ...message } = stored
   void _approval
   void _status
+  void _correspondence
   if (settings.provider === 'smtp') {
     const transport = smtpTransport(), signal = requestSignal(20000)
     try {
