@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   const isAuthPage =
     path === '/login' || path === '/signup' || path === '/forgot-password'
-  const gate = Object.entries(PROTECTED).find(
+  const gate = path === '/admin/invitations/accept' ? undefined : Object.entries(PROTECTED).find(
     ([prefix]) => path === prefix || path.startsWith(prefix + '/'),
   )
 

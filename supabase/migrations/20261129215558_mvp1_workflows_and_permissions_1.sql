@@ -75,4 +75,3 @@ ALTER TABLE "public"."ops_tasks"
   ADD COLUMN "updated_at" timestamp WITH time zone NOT NULL DEFAULT now();
 
 ALTER TYPE "public"."application_status" ADD VALUE 'changes_requested' AFTER 'rejected';
-
