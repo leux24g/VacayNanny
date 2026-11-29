@@ -1,9 +1,10 @@
 'use client'
 
 import {clientFetch} from '@/lib/client-request'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+const subscribeReady = () => () => {}
 export default function EmailOtpForm({
   purpose,
   next = '/account',
@@ -18,6 +19,7 @@ export default function EmailOtpForm({
   const signup = purpose === 'signup',
     reset = purpose === 'reset',
     router = useRouter()
+  const ready = useSyncExternalStore(subscribeReady, () => true, () => false)
   const [email, setEmail] = useState(''),
     [fullName, setFullName] = useState(''),
     [password, setPassword] = useState(''),
@@ -131,6 +133,7 @@ export default function EmailOtpForm({
               <label htmlFor="auth-name">Full name</label>
               <input
                 id="auth-name"
+                disabled={!ready}
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -143,6 +146,7 @@ export default function EmailOtpForm({
             <label htmlFor="auth-email">Email</label>
             <input
               id="auth-email"
+              disabled={!ready}
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -163,6 +167,7 @@ export default function EmailOtpForm({
             <div className="login-password">
               <input
                 id="auth-password"
+                disabled={!ready}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={signup || reset ? 'new-password' : 'current-password'}
                 value={password}
@@ -174,6 +179,7 @@ export default function EmailOtpForm({
               <button
                 type="button"
                 className="login-reveal"
+                disabled={!ready}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
@@ -186,7 +192,7 @@ export default function EmailOtpForm({
             )}
           </div>
           {signup && (
-            <fieldset className="signup-roles">
+            <fieldset className="signup-roles" disabled={!ready}>
               <legend>I am a</legend>
               <div className="signup-role-row">
                 {[
@@ -237,7 +243,7 @@ export default function EmailOtpForm({
       )}
       <button
         className="btn-submit"
-        disabled={busy || Boolean(challenge && code.length !== 6)}
+        disabled={!ready || busy || Boolean(challenge && code.length !== 6)}
       >
         {busy
           ? 'Please wait…'
@@ -249,6 +255,7 @@ export default function EmailOtpForm({
                 ? 'Send reset code'
                 : 'Sign in'}
       </button>
+      <noscript>Enable JavaScript to sign in securely.</noscript>
       {challenge && (
         <div className="otp-actions">
           <button

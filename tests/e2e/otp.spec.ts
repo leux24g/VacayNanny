@@ -145,4 +145,22 @@ test('password recovery verifies an emailed code before returning to sign-in wit
   await expect(page).toHaveURL(/\/login/)
 })
 
+test('slow browser scripts cannot submit a native password form or lose the recovery draft',async({page})=>{
+ let release!:()=>void
+ const ready=new Promise<void>(resolve=>{release=resolve})
+ await page.route('**/*.js*',async route=>{await ready;await route.continue()})
+ try{
+  await page.goto('/forgot-password',{waitUntil:'commit'})
+  await expect(page.getByRole('button',{name:'Send reset code',exact:true})).toBeDisabled()
+  await expect(page.getByLabel('Email',{exact:true})).toBeDisabled()
+ }finally{release()}
+ await expect(page.getByRole('button',{name:'Send reset code',exact:true})).toBeEnabled({timeout:20000})
+ await page.getByLabel('Email',{exact:true}).fill('family@example.test')
+ await page.getByLabel('New password',{exact:true}).fill('Recovery-password-123!')
+ const submitted=page.waitForRequest(r=>r.url().endsWith('/api/auth/otp/request')&&r.method()==='POST')
+ await page.getByRole('button',{name:'Send reset code',exact:true}).click()
+ expect((await submitted).postDataJSON()).toMatchObject({purpose:'reset',email:'family@example.test'})
+ await expect(page.getByLabel('Email verification code')).toBeVisible()
+})
+
 test.afterEach(async({request})=>{await request.get('http://127.0.0.1:4748/__unverified-nanny-fixture?enabled=0')})
