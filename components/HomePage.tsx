@@ -29,12 +29,6 @@ import { publicDailyRate, publicTier } from '@/lib/safeguarding'
 import type { Destination, Nanny, Review } from '@/lib/types'
 import styles from './HomePage.module.css'
 
-const tierPhotos = {
-  bronze: '/images/tiers/bronze.jpeg',
-  silver: '/images/tiers/silver.jpeg',
-  gold: '/images/tiers/gold.jpeg',
-}
-
 const specialistServices = [
   {
     icon: 'heart' as const,
@@ -345,14 +339,6 @@ export default function HomePage({
                 data-tier={tier.code}
                 aria-labelledby={`pricing-${tier.code}`}
               >
-                <div className={styles.tierPhoto}>
-                  <MediaImage
-                    src={tierPhotos[tier.code]}
-                    alt={`Portrait for the ${tier.cardTitle} care package`}
-                    fill
-                    sizes="(max-width: 760px) calc(88vw - 56px), (max-width: 1050px) 25vw, 340px"
-                  />
-                </div>
                 <div className={styles.tierTop}>
                   <h3 id={`pricing-${tier.code}`}>{tier.cardTitle}</h3>
                   {tier.code === 'silver' && <span>A little extra care</span>}

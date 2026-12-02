@@ -339,17 +339,6 @@
     animation: tierShimmer 950ms ease-out both;
   }
 }
-.tierPhoto {
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 10px;
-  margin-bottom: 24px;
-  background: var(--tier-light);
-}
-.tierPhoto img {
-  object-fit: cover;
-  object-position: center top;
-}
 .tierTop {
   display: flex;
   align-items: center;
