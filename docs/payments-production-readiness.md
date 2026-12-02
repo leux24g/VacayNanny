@@ -35,4 +35,10 @@ The server supplies the callback when preparing a booking checkout. Current chec
 
 Private verification evidence is under ignored `artifacts/payments-production-review/`; it records successful checks without credential values. The script used only configuration reads, harmless signed pings and invalid-input checks. It created no production booking, test applicant, payment attempt or customer message.
 
+## Runtime recheck | 3 December 2026
+
+Production payments remain active. The live merchant key authenticated successfully, the enabled production endpoint remains subscribed to `charge.success`, and Paystack's signed ping passed. The application accepted a ping signed with the production webhook secret (HTTP 200), rejected an invalid signature (401), and rejected the UAT webhook route (404). Checkout loaded its credentials and rejected a missing booking ID before creating a payment (400); the production return page and all application health checks passed.
+
+No payment configuration change was needed. No real charge or settlement was attempted. Evidence is saved under ignored `artifacts/tier-photos-release/`.
+
 Provider references: [Paystack test/live payment checklist](https://paystack.com/docs/payments/test-payments/), [webhook endpoints and signed pings](https://paystack.com/docs/api/webhook-endpoints/), [test and live API keys](https://paystack.com/docs/api/authentication/).
