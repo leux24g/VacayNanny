@@ -33,6 +33,7 @@ import AdminDashboard from '@/components/AdminDashboard'
 import AdminPayments from '@/components/AdminPayments'
 import SignOutButton from '@/components/SignOutButton'
 import type { PaymentAttempt } from '@/lib/paystack'
+import type { SettlementOverview } from '@/lib/settlement-types'
 import { useSiteCatalog } from '@/components/SiteCatalogProvider'
 import type { SiteCatalog } from '@/lib/catalog'
 import BookingThread from '@/components/BookingThread'
@@ -114,6 +115,7 @@ export default function AdminClient({
   adminId,
   adminCatalog,
   payments = [],
+  settlements = null,
   dataError = null,
   tasks = [],
   failedJobs = [],
@@ -131,6 +133,7 @@ export default function AdminClient({
   adminId: string
   adminCatalog: SiteCatalog | null
   payments?: PaymentAttempt[]
+  settlements?: SettlementOverview | null
   dataError?: string | null
   tasks?: OpsTask[]
   failedJobs?: FailedJob[]
@@ -789,7 +792,7 @@ export default function AdminClient({
           )}
 
           {isOwner && tab === 'payments' && (
-            <><AdminPayments payments={payments} bookings={bookings} /><AdminCompletionReports bookings={bookings} onOpenBooking={id=>{setBookQuery(id);setBookStatus('all');setTab('bookings')}} /></>
+            <><AdminPayments payments={payments} bookings={bookings} settlements={settlements} /><AdminCompletionReports bookings={bookings} onOpenBooking={id=>{setBookQuery(id);setBookStatus('all');setTab('bookings')}} /></>
           )}
           {tab === 'nannies' && <AdminNannies nannies={nannies} accounts={accounts} />}
           {tab === 'reviews' && <AdminReviews reviews={reviews} />}

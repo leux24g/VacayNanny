@@ -44,6 +44,8 @@ export async function checkDatabase(
       'purpose,code_hash,expires_at,attempts,consumed_at',
     ],
     ['Staff permissions','staff_access','user_id,is_owner,is_active'],
+    ['Bank payouts','paystack_settlements','id,status,currency,effective_amount,settlement_date'],
+    ['Settlement monitoring','settlement_monitor','id,initialized,last_success_at,last_error,checked_count'],
     ['Staff invitations','staff_invitations','id,email,expires_at,revoked_at,accepted_at'],
     ['Official correspondence','enquiry_correspondence','id,actor_id,job_id,accepted_at'],
     ['Application review workflow','nanny_applications','review_feedback,interview_reason,agreement_submitted_name'],
@@ -99,6 +101,7 @@ export async function checkDatabase(
       schema?.paths?.['/rpc/create_booking_payment'] &&
       schema?.paths?.['/rpc/settle_booking_payment']
     const workflows = [
+      'claim_settlement_scan','commit_settlement_scan','fail_settlement_scan',
       'staff_permissions','is_owner','bootstrap_workspace_owner','invite_staff','accept_staff_invitation','manage_staff_access','update_ops_task','stage_nanny_agreement','save_application_corrections','queue_enquiry_reply',
       'record_email_otp_session',
       'has_email_otp_session',

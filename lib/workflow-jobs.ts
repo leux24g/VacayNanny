@@ -47,6 +47,16 @@ export async function enqueueJob(
   if (error) throw new Error('Could not queue the notification. Please retry.')
   return data as string
 }
+export async function canDeliverOwnerEmail(db: SupabaseClient, ownerId: string, email: string) {
+  const [staff, profile, identity] = await Promise.all([
+    db.from('staff_access').select('is_owner,is_active').eq('user_id', ownerId).maybeSingle(),
+    db.from('profiles').select('role').eq('id', ownerId).maybeSingle(),
+    db.auth.admin.getUserById(ownerId),
+  ])
+  if (staff.error || profile.error || identity.error) throw new Error('Financial notification recipient could not be checked.')
+  return staff.data?.is_owner === true && staff.data.is_active === true && profile.data?.role === 'admin' &&
+    Boolean(identity.data.user?.email_confirmed_at) && identity.data.user?.email === email
+}
 async function processJob(db: SupabaseClient, job: WorkflowJob) {
   const payload = job.payload
   if(job.kind==='public_photo_cleanup') {
@@ -85,6 +95,7 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
     const stored = openWorkflow<StoredEmail>(
       payload.sealed as Parameters<typeof openWorkflow>[0],
     )
+    if (stored.ownerRecipientId && !await canDeliverOwnerEmail(db, stored.ownerRecipientId, stored.to)) return
     if(stored.applicationStatus) {
       const source=await db.from('nanny_applications').select('status,decision_version').eq('id',stored.applicationStatus.id).maybeSingle()
       if(source.error)throw new Error('Application status is unavailable.')

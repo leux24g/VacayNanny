@@ -20,6 +20,7 @@ test('database readiness uses only read requests and downloads zero records', as
             '/rpc/settle_booking_payment': {},
             ...Object.fromEntries(
               [
+                'claim_settlement_scan','commit_settlement_scan','fail_settlement_scan',
                 'staff_permissions','is_owner','bootstrap_workspace_owner','invite_staff','accept_staff_invitation','manage_staff_access','update_ops_task','stage_nanny_agreement','save_application_corrections','queue_enquiry_reply',
                 'record_email_otp_session',
                 'has_email_otp_session',

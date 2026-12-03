@@ -3,13 +3,17 @@ import { useState } from 'react'
 import { formatKes } from '@/lib/constants'
 import type { Booking } from '@/lib/types'
 import type { PaymentAttempt } from '@/lib/paystack'
+import type { SettlementOverview } from '@/lib/settlement-types'
+import AdminSettlements from './AdminSettlements'
 
 export default function AdminPayments({
   payments,
   bookings,
+  settlements = null,
 }: {
   payments: PaymentAttempt[]
   bookings: Booking[]
+  settlements?: SettlementOverview | null
 }) {
   const [query, setQuery] = useState('')
   const paid = payments
@@ -34,6 +38,7 @@ export default function AdminPayments({
           <small>collected in the latest {payments.length} attempts</small>
         </p>
       </div>
+      <AdminSettlements overview={settlements} />
       {refunds.length > 0 && (
         <section className="ops-panel">
           <h3>Refunds to review</h3>

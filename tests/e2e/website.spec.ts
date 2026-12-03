@@ -120,6 +120,11 @@ test('operations stays protected and works through the normal authenticated rout
   await expect(
     page.getByRole('heading', { name: 'Payments through Paystack' }),
   ).toBeVisible()
+  const payouts = page.getByRole('region', { name: 'Bank payouts' })
+  await expect(payouts.getByRole('heading', { name: 'Payout 123456', exact: true })).toBeVisible()
+  await expect(payouts).toContainText('KES 49.25')
+  await expect(payouts).toContainText('bank statement')
+  await expect(payouts.getByRole('alert')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

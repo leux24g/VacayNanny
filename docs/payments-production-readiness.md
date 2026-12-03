@@ -27,7 +27,7 @@ The server supplies the callback when preparing a booking checkout. Current chec
 
 ## Remaining acceptance checks
 
-- No real card/M-Pesa charge, successful paid booking or merchant settlement was created or asserted by this review. Confirm these with an owner-controlled real payment through the normal booking flow. A provider ping does not prove collection, refunds, international-card acceptance or settlement.
+- The later owner-controlled KSh 50 live M-Pesa check passed on 3 December 2026 (see below). A normal booking checkout, live card acceptance, refunds and merchant settlement remain separate acceptance checks.
 - The previous real Paystack sandbox checks covered M-Pesa and successful/declined cards against isolated application data. Sandbox success does not replace live merchant acceptance.
 - Refund and nanny payout execution remain manual. Enabling collection does not enable automatic payouts.
 - The owner removed the separate hosted UAT requirement. Production deliberately rejects test-mode webhooks; isolated local tests use test credentials.
@@ -42,3 +42,17 @@ Production payments remain active. The live merchant key authenticated successfu
 No payment configuration change was needed. No real charge or settlement was attempted. Evidence is saved under ignored `artifacts/tier-photos-release/`.
 
 Provider references: [Paystack test/live payment checklist](https://paystack.com/docs/payments/test-payments/), [webhook endpoints and signed pings](https://paystack.com/docs/api/webhook-endpoints/), [test and live API keys](https://paystack.com/docs/api/authentication/).
+
+## Live M-Pesa collection | 3 December 2026
+
+The owner explicitly requested one KSh 50 live test and supplied the paying phone number and receipt email. A single M-Pesa STK request was created with the production merchant key. The owner confirmed receiving the prompt and paying. Independent Paystack verification confirmed `status=success`, `domain=live`, `currency=KES`, amount `5000` subunits and channel `mobile_money`.
+
+Paystack's event log confirms that the actual `charge.success` event was delivered to `https://www.vacaynanny.net/api/payments/webhook/prod` with HTTP 200 on the first attempt. The provider recorded a KSh 0.75 processing fee; bank settlement was not checked.
+
+This was a separate merchant payment check using a reference outside the booking-payment namespace. It created no care booking, did not exercise a browser checkout redirect and did not test booking reconciliation. The webhook acknowledged the event without treating it as a booking payment. Normal rates and booking payment guards were unchanged.
+
+The request, single-charge reservation, provider verification and delivery evidence are stored privately under ignored `artifacts/live-payment-50/`. The script refuses another charge once its request is reserved, including after an uncertain network outcome.
+
+## Bank payout monitoring
+
+The [settlement monitor](settlement-monitoring.md) adds periodic live payout checks, durable owner notifications and an owner-only payout history. Deployment and scheduler activation must both pass before this monitor is considered active. It reports Paystack's payout status; matching the bank-statement credit remains the final receipt check.

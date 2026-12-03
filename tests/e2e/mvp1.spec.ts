@@ -6,6 +6,8 @@ test('general administrators have no financial or team workspace and owner-only 
   await page.goto('/login');await enterEmailCode(page,'operator@example.test');await expect(page).toHaveURL('/admin')
   await expect(page.getByRole('button',{name:'Overview',exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:/^Payments/})).toHaveCount(0)
+  await expect(page.getByRole('region',{name:'Bank payouts'})).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText('Payout 123456')
   await expect(page.getByRole('button',{name:/^Accounts/})).toHaveCount(0)
   expect((await page.request.get('/api/admin/team')).status()).toBe(403)
   expect((await page.request.get('/api/account/payments/11111111-1111-4111-8111-111111111111/receipt')).status()).toBe(403)

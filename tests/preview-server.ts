@@ -112,6 +112,8 @@ async function main() {
   }
   const tables: Record<string, unknown[]> = {
     staff_access:[{user_id:adminId,is_owner:true,is_active:true}],
+    settlement_monitor:[{id:'prod',initialized:true,last_success_at:created,last_error:null,checked_count:1}],
+    paystack_settlements:[{id:123456,status:'success',currency:'KES',total_amount:4925,effective_amount:4925,total_fees:75,total_processed:5000,settlement_date:created}],
     staff_invitations:[],
     enquiry_correspondence:[],
     profiles: users.map((identity, index) => ({

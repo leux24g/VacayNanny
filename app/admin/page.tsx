@@ -8,6 +8,8 @@ import { getAdminCatalog } from '@/lib/catalog-data'
 import { loadRegisteredAccounts } from '@/lib/registered-accounts'
 import { loadOpsTasks } from '@/lib/ops-tasks'
 import type { PaymentAttempt } from '@/lib/paystack'
+import type { SettlementOverview } from '@/lib/settlement-types'
+import { loadSettlementOverview } from '@/lib/paystack-settlements'
 import type { SiteCatalog } from '@/lib/catalog'
 import type {
   Booking,
@@ -35,6 +37,7 @@ export default async function AdminPage() {
   let accounts: RegisteredAccount[] = []
   let adminCatalog: SiteCatalog | null = null
   let payments: PaymentAttempt[] = []
+  let settlements: SettlementOverview | null = null
   let tasks: OpsTask[] = []
   let failedJobs: FailedJob[] = []
   let queueHealth: import('@/components/AdminWorkflowTasks').QueueHealth | null = null
@@ -115,6 +118,9 @@ export default async function AdminPage() {
     if (paymentRows.error)
       dataError =
         'Payment records could not be loaded. Check that the payment migration has been applied before collecting payments.'
+    if (isOwner) {
+      settlements = await loadSettlementOverview(supabase)
+    }
   } catch {
     dataError =
       'Some records could not be loaded. Refresh the workspace before making changes.'
@@ -134,6 +140,7 @@ export default async function AdminPage() {
       adminId={admin.id}
       adminCatalog={adminCatalog}
       payments={payments}
+      settlements={settlements}
       dataError={dataError}
       queueHealth={queueHealth}
       tasks={tasks}

@@ -11,6 +11,7 @@ export class DeliveryUncertainError extends Error {}
 export class DeliveryNotStartedError extends Error {}
 
 export type EmailMessage = {
+  ownerRecipientId?: string
   officialCorrespondence?: boolean
   from?: string
   to: string
@@ -54,10 +55,11 @@ export async function deliverEmail(stored: StoredEmail, idempotencyKey: string) 
   const settings = emailSettings()
   if (settings.mode !== 'send' || (settings.provider === 'resend' && !settings.apiKey))
     throw new Error('Email delivery is not configured.')
-  const { applicationApprovalId: _approval, applicationStatus:_status, officialCorrespondence:_correspondence, ...message } = stored
+  const { applicationApprovalId: _approval, applicationStatus:_status, officialCorrespondence:_correspondence, ownerRecipientId:_owner, ...message } = stored
   void _approval
   void _status
   void _correspondence
+  void _owner
   if (settings.provider === 'smtp') {
     const transport = smtpTransport(), signal = requestSignal(20000)
     try {
