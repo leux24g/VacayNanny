@@ -2,6 +2,10 @@
 
 Full-stack holiday nanny marketplace: Next.js on Vercel + Supabase.
 
+## Current source and testing
+
+Development is maintained on [`leux24g/VacayNanny`, branch `feat/website-admin-paystack-refresh`](https://github.com/leux24g/VacayNanny/tree/feat/website-admin-paystack-refresh), with [PR #15](https://github.com/vacaynanny/VacayNanny/pull/15) open against the organisation repository. Read [source ownership and automated testing](docs/source-and-testing.md) before connecting testing agents or deploying a default branch.
+
 ## Local setup
 
 Use Node.js 22 (`nvm use`), then:

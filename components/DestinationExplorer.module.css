@@ -32,7 +32,6 @@
 .invitation h3 { font-size: 1.25rem; margin-bottom: 6px; }
 .invitation p { font-size: .8rem; color: #52677a; line-height: 1.7; }
 .textLink { display: inline-flex; align-items: center; gap: 24px; padding-bottom: 7px; border-bottom: 1px solid #91a28c; color: var(--deep); font-size: .8rem; text-decoration: none; flex-shrink: 0; }
-.credit { font-size: .66rem; color: #52677a; line-height: 1.6; margin-top: 25px; }
 @media (max-width: 1000px) {
   .heading { gap: 35px; }
   .gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 330px 260px; }

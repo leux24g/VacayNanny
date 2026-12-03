@@ -33,6 +33,7 @@ export default function EmailOtpForm({
     [fullName, setFullName] = useState(initialFullName),
     [password, setPassword] = useState(''),
     [showPassword, setShowPassword] = useState(false),
+    [destination,setDestination]=useState(next),
     [role, setRole] = useState(initialRole),
     [challenge, setChallenge] = useState(''),
     [code, setCode] = useState(''),
@@ -79,7 +80,7 @@ export default function EmailOtpForm({
           purpose,
           challengeId: challenge,
           code,
-          next,
+          next:purpose==='login'?destination:next,
           password: signup || reset ? password : undefined,
         }),
       })
@@ -139,6 +140,14 @@ export default function EmailOtpForm({
       </div>
       {!challenge ? (
         <>
+          {purpose==='login'&&<fieldset className="signup-roles" disabled={!ready||busy}>
+            <legend>After sign-in</legend>
+            <div className="signup-role-row">
+              {[{value:'/account',label:'My dashboard',hint:'Your account and activity'},{value:'/become-a-nanny',label:'Nanny Application',hint:'Resume your form or view your status'}].map(option=><label className="signup-role" key={option.value}>
+                <input type="radio" name="destination" checked={option.value==='/become-a-nanny'?destination==='/become-a-nanny':destination!=='/become-a-nanny'} onChange={()=>setDestination(option.value)}/><span>{option.label}</span><small>{option.hint}</small>
+              </label>)}
+            </div>
+          </fieldset>}
           {signup && !applicationSignup && (
             <fieldset className="signup-roles" disabled={!ready}>
               <legend>I am a</legend>
@@ -247,7 +256,7 @@ export default function EmailOtpForm({
       )}
       {error && (
         <p className="field-error-msg" role="alert">
-          {error}{error.includes('already has an account')&&<> <Link href="/login">Sign in instead</Link></>}
+          {error}{error.includes('already has an account')&&<> <Link href={applicationSignup?'/login?next=/become-a-nanny':'/login'}>Sign in instead</Link></>}
         </p>
       )}
       <button
@@ -290,7 +299,7 @@ export default function EmailOtpForm({
       )}
       <p className="auth-switch">
         {signup || reset ? 'Already have an account?' : 'New here?'}{' '}
-        <Link href={signup || reset ? '/login' : '/signup'}>
+        <Link href={signup || reset ? applicationSignup?'/login?next=/become-a-nanny':'/login' : '/signup'}>
           {signup || reset ? 'Sign in' : 'Create an account'}
         </Link>
       </p>

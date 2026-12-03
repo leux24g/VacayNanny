@@ -482,7 +482,6 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
               you. There&apos;s a family looking for care like yours.
             </p>
           </div>
-          <span className={styles.imageCredit}>AI-generated lifestyle illustration</span>
         </aside>
         <div
           ref={formPanel}

@@ -96,7 +96,6 @@ export default function DestinationExplorer({ destinations }: { destinations: De
         </div>
         <Link className={styles.textLink} href="/contact">Let&apos;s talk about your trip <span aria-hidden="true">→</span></Link>
       </div>
-      <p className={styles.credit}>AI-generated destination scenes are used where a destination photo hasn&apos;t been added.</p>
     </section>
   )
 }

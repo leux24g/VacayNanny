@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         next:
-          /^\/admin\/invitations\/accept\?token=[a-f0-9]{64}$/.test(next) ? next : profile?.role === 'admin'
+          /^\/admin\/invitations\/accept\?token=[a-f0-9]{64}$/.test(next) || next==='/become-a-nanny' ? next : profile?.role === 'admin'
             ? '/admin'
             : profile?.role === 'nanny' ||
                 (purpose === 'signup' && payload.role === 'nanny')

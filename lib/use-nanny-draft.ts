@@ -25,6 +25,33 @@ function subscribe(listener: () => void) {
 }
 function notify() { listeners.forEach(listener => listener()) }
 
+// Move a matching guest draft only after email verification. An existing account
+// draft always wins; another person's browser draft must never be imported.
+export async function resumeNannyDraft(accountId:string,email:string,existingApplicationId?:string){
+  const target=`${DRAFT_KEY}:${existingApplicationId||accountId}`
+  if(read(target))return
+  const candidates=existingApplicationId?[`${DRAFT_KEY}:${accountId}`,DRAFT_KEY]:[DRAFT_KEY]
+  for(const source of candidates){
+    const raw=read(source)
+    if(!raw)continue
+    const draft=parseNannyDraft(raw)
+    if(draft.submitted||!email.trim()||draft.email.trim().toLowerCase()!==email.trim().toLowerCase())continue
+    await copyDraftFiles(source,target)
+    // Recheck after the asynchronous document copy, so another tab cannot have
+    // its newer answers overwritten while this tab is restoring documents.
+    if(read(target))return
+    localStorage.setItem(target,JSON.stringify(draft))
+    memory.set(target,JSON.stringify(draft));notify()
+    // Keep the source until both its answers and documents have been copied.
+    await fileTransaction(source,'readwrite',{})
+    localStorage.removeItem(source)
+    sessionStorage.removeItem(source.replace(DRAFT_KEY,'vn_nanny_form_v2'))
+    if(source===DRAFT_KEY)sessionStorage.removeItem('vn_nanny_form')
+    memory.delete(source);notify()
+    return
+  }
+}
+
 export function seedNannyDraft(fullName: string, email: string) {
   const current = parseNannyDraft(read(DRAFT_KEY))
   const [firstName, ...lastName] = fullName.trim().split(/\s+/)
@@ -62,6 +89,16 @@ function openFiles(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error)
     request.onblocked = () => reject(new Error('Draft storage is busy.'))
   })
+}
+async function copyDraftFiles(source:string,target:string){
+ const db=await openFiles()
+ try{
+  await new Promise<void>((resolve,reject)=>{
+   const tx=db.transaction('files','readwrite'),store=tx.objectStore('files'),original=store.get(source)
+   original.onsuccess=()=>{const saved=store.get(target);saved.onsuccess=()=>{if(original.result&&Object.keys(original.result).length&&(!saved.result||!Object.keys(saved.result).length))store.put(original.result,target)}}
+   tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)
+  })
+ }finally{db.close()}
 }
 async function fileTransaction<T>(key: string, mode: IDBTransactionMode, change?: Record<string, File>): Promise<T> {
   const db = await openFiles()
