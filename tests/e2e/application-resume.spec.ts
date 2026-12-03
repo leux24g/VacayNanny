@@ -55,3 +55,11 @@ test('existing nanny onboarding resumes the linked application rather than creat
  await page.getByLabel('Town / City').fill('Linked draft town');await page.goto('/become-a-nanny');await expect(page).toHaveURL('/nanny/onboarding');await expect(page.getByLabel('Town / City')).toHaveValue('Linked draft town')
  }finally{await page.request.get('http://127.0.0.1:4748/__legacy-fixture?enabled=0')}
 })
+test('a rejected legacy application returns to its recorded decision instead of reopening onboarding',async({page})=>{
+ await page.request.get('http://127.0.0.1:4748/__legacy-fixture?enabled=1&status=rejected')
+ try{
+  await chooseApplication(page,'nanny@example.test');await expect(page).toHaveURL('/nanny#nanny-onboarding')
+  await expect(page.getByRole('link',{name:'Complete my existing nanny onboarding'})).toHaveCount(0)
+  await page.goto('/nanny/onboarding');await expect(page).toHaveURL('/nanny#nanny-onboarding')
+ }finally{await page.request.get('http://127.0.0.1:4748/__legacy-fixture?enabled=0')}
+})

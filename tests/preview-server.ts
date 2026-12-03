@@ -575,6 +575,7 @@ async function main() {
       const app=(tables.nanny_applications as Array<Record<string,unknown>>).find(a=>a.id===ownApplicationId)!
       app.legacy_nanny_id=url.searchParams.get('enabled')==='1'?nannyId:null
       app.legacy_completed_at=null
+      app.status=url.searchParams.get('status')==='rejected'?'rejected':'approved'
       res.end('{}');return
     }
     if(url.pathname==='/rest/v1/rpc/operations_health') {
