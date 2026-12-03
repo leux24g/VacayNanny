@@ -2,6 +2,7 @@
 
 import { NANNY_AGREEMENT_CONSENT, TIER_COMMISSION, type AgreementFields } from '@/lib/nanny-agreement-rules'
 import AgreementText from './AgreementText'
+import styles from './AgreementText.module.css'
 
 export default function NannyAgreementFields({ value, onChange, legalName }: {
   value: AgreementFields
@@ -13,7 +14,7 @@ export default function NannyAgreementFields({ value, onChange, legalName }: {
     <fieldset className="agreement-fields">
       <legend>Nanny agreement &amp; payout details</legend>
       <p>Read the full agreement before accepting. Your legal name, identity number, phone and email come from this application. An account can be created only after your application and acceptance are saved.</p>
-      <details className="padded-disclosure" open><summary>Read the full agreement</summary><AgreementText /></details>
+      <details className={styles.reader} open><summary>Read the full agreement</summary><AgreementText /></details>
       <details className="agreement-commercial padded-disclosure">
         <summary>Commission and payout terms</summary>
         <table><caption>One commission rate for every category</caption><thead><tr><th scope="col">Approved tier</th><th scope="col">Platform commission</th><th scope="col">Nanny share</th></tr></thead><tbody>

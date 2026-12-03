@@ -33,7 +33,7 @@ test('the agreement is readable before registration and a nanny cannot skip acce
  await page.goto('/nanny-agreement')
  await expect(page.getByRole('heading',{name:'Read your participation agreement'})).toBeVisible()
  await expect(page.getByLabel('Full nanny agreement').getByRole('region')).toHaveCount(14)
- const pdf=await page.request.get('/documents/vacaynanny-nanny-agreement-2026-12-03.pdf')
+ const pdf=await page.request.get('/documents/vacaynanny-nanny-agreement-2026-12-03-formatted.pdf')
  expect(pdf.status()).toBe(200);expect((await pdf.body()).subarray(0,5).toString()).toBe('%PDF-')
  await page.goto('/signup?role=nanny')
  await expect(page).toHaveURL('/become-a-nanny')

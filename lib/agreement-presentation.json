@@ -1,0 +1,20 @@
+{
+  "sourceDocumentSha256": "414b8ebc50edfb0a4662cca76d57bfaf6837c0e3de0da80ca004658f084a3b67",
+  "colors": {
+    "navy": "#193653", "body": "#273746", "muted": "#5f6d78", "calloutText": "#344554",
+    "rule": "#d9ded9", "coral": "#e86f4e", "coralFill": "#f8eee9", "coralBorder": "#e7d8d1",
+    "green": "#39765d", "greenFill": "#eaf3ee", "greenBorder": "#d3e2d8", "neutralFill": "#f5f7f6", "tableAlternate": "#f7f8f7"
+  },
+  "brandName": "VACAYNANNY",
+  "tagline": "A holiday that feels like a holiday.",
+  "subtitle": "A professional standard of care, safety and trust for every child.",
+  "runningHeader": "VACAYNANNY | NANNY CODE OF CONDUCT & MARKETPLACE PARTICIPATION AGREEMENT",
+  "footer": "VACAYNANNY | CONFIDENTIAL ONBOARDING DOCUMENT",
+  "callouts": [
+    {"title": "ABOUT THIS AGREEMENT", "tone": "coral", "text": "This Agreement sets the conditions for participation in the VacayNanny marketplace, the standards expected during every accepted booking, and the booking commission and payout arrangements."},
+    {"title": "APPLICATION INFORMATION", "tone": "neutral", "text": "Personal, identity, approved-tier and payout information are collected separately through the VacayNanny online nanny application. These details do not need to be entered again in this Agreement."},
+    {"title": "MARKETPLACE ACTIVATION", "tone": "green", "text": "Submitting an application or completing verification checks does not itself authorise bookings. VacayNanny will publish, broadcast or assign a nanny’s profile to client opportunities only after the required verification is complete, this Agreement has been electronically accepted, and VacayNanny has confirmed activation."}
+  ],
+  "consentRecord": {"title": "ONLINE CONSENT RECORD", "tone": "green", "text": "The nanny’s affirmative checkbox selection and application submission serve as the electronic acceptance of this Agreement. VacayNanny records the applicant identity, date and time of acceptance, and the exact Agreement version accepted. A copy of the accepted Agreement is generated and stored in the nanny’s application record. No separate nanny signature or witness signature is required."},
+  "activation": {"title": "AGREEMENT RECORD AND MARKETPLACE ACTIVATION", "text": "Upon online submission, VacayNanny retains the electronic acceptance record and generates a copy of the accepted Agreement for the nanny. The record includes the applicant identity, acceptance date and time, and Agreement version. Electronic acceptance does not itself activate the nanny’s profile or guarantee bookings. Activation occurs only after VacayNanny confirms completion of the applicable onboarding and verification requirements."}
+}

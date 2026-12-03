@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
 import {createClient} from '@supabase/supabase-js'
 import {PDFDocument} from 'pdf-lib'
+import {writeFile,mkdir} from 'node:fs/promises'
 import {localCredentials} from '../scripts/local-database.mjs'
 import {applicationAcceptance,loadAgreementSummary} from '../lib/nanny-onboarding'
 import {storeAcceptedAgreement} from '../lib/accepted-agreement'
@@ -43,6 +44,11 @@ test('online consent creates immutable private copies and verified work creates 
    assert.equal((await loadAgreementSummary(db,id))!.current,true)
    assert.equal(await agreementPath(db,randomUUID(),saved.data),null,'A record ID cannot cross application ownership.')
    assert.ifError((await db.from('nanny_applications').update({status:'approved',vetting_checks:{identity:true,policeClearance:true,references:true,qualifications:true}}).eq('id',id)).error)
+   if(tier==='silver'){
+    const previousId=randomUUID(),previousRecord={...metadata.data!,id:previousId,version:'2026-12-03-consent-22',document_sha256:'f097cfedd0258809d0a3028ea92a6d477666126990fb745b89b2fa0dd4519874',accepted_at:new Date().toISOString(),document_path:null,pdf_sha256:null,generated_at:null}
+    assert.ifError((await db.from('nanny_agreement_records').insert(previousRecord)).error);ids.records.push(previousId);ids.paths.push(await storeAcceptedAgreement(db,previousId))
+    assert.equal((await loadAgreementSummary(db,id))!.current,true,'A cosmetic revision must not invalidate acceptance of identical commission/payout terms.')
+   }
    const nid=randomUUID();ids.nannies.push(nid);assert.ifError((await db.from('nannies').insert({id:nid,application_id:id,user_id:tier==='bronze'?nannyUser:null,display_name:name,slug:'test-'+nid,tier,is_active:false})).error)
   }
 
@@ -56,9 +62,22 @@ test('online consent creates immutable private copies and verified work creates 
    assert.ok((await auth.from('nanny_payouts').select('*')).error)
   }
   const app=ids.apps[0],first=ids.records[0]
+  // A formatting revision must not strand a previous version's pending PDF job.
+  const currentRow=(await db.from('nanny_agreement_records').select('*').eq('id',first).single()).data!
+  const archivedId=randomUUID()
+  assert.ifError((await db.from('nanny_agreement_records').insert({...currentRow,id:archivedId,version:'2026-12-03-consent-22',document_sha256:'f097cfedd0258809d0a3028ea92a6d477666126990fb745b89b2fa0dd4519874',accepted_at:new Date(Date.now()-86400000).toISOString(),document_path:null,pdf_sha256:null,generated_at:null})).error)
+  ids.records.push(archivedId)
+  const archivedPath=await storeAcceptedAgreement(db,archivedId);ids.paths.push(archivedPath)
+  const oldPdf=await PDFDocument.load(await downloadAgreement(db,app,archivedPath))
+  assert.equal(oldPdf.getPage(0).getWidth(),595.28,'The original A4 template is retained for old acceptance records.')
+  const formattedBytes=await downloadAgreement(db,app,ids.paths[0]),formattedPdf=await PDFDocument.load(formattedBytes)
+  assert.equal(formattedPdf.getPage(0).getWidth(),612,'New acceptance uses the supplied letter-size design.')
+  await mkdir('artifacts/agreement-format',{recursive:true})
+  await writeFile('artifacts/agreement-format/synthetic-accepted.pdf',formattedBytes,{mode:0o600})
+
   assert.ifError((await db.from('nanny_agreement_acceptances').insert({application_id:app,version:'2026-11-24-revised',document_sha256:'9eb913dbb9d462385a60abf97ddb478dc48f13519aab258ae78d4257ba98fc71',signer_name:name,accepted_at:'2026-11-24T00:00:00Z',details:sealWorkflow({legacy:'untouched'})})).error)
   const renewal=await db.rpc('accept_nanny_agreement',{p_application:app,p_actor:nannyUser,p_acceptance:applicationAcceptance({...completeApplication,email,countryCode:'+254',payoutAccountNumber:'+254711111111'})});assert.ifError(renewal.error);ids.records.push(renewal.data);ids.paths.push(await storeAcceptedAgreement(db,renewal.data))
-  assert.equal((await agreementHistory(db,app)).length,3);assert.equal((await db.from('nanny_agreement_records').select('accepted_at').eq('id',first).single()).data!.accepted_at,(await db.from('nanny_agreement_records').select('accepted_at').eq('id',first).single()).data!.accepted_at)
+  assert.equal((await agreementHistory(db,app)).length,4);assert.equal((await db.from('nanny_agreement_records').select('accepted_at').eq('id',first).single()).data!.accepted_at,(await db.from('nanny_agreement_records').select('accepted_at').eq('id',first).single()).data!.accepted_at)
   assert.equal((await db.from('nanny_agreement_acceptances').select('accepted_at').eq('application_id',app).single()).data!.accepted_at,'2026-11-24T00:00:00+00:00')
   assert.ok((await db.rpc('accept_nanny_agreement',{p_application:app,p_actor:staff,p_acceptance:applicationAcceptance(completeApplication)})).error)
   assert.ifError((await db.from('nanny_applications').update({national_id_number:'CHANGED'}).eq('id',app)).error);assert.equal((await loadAgreementSummary(db,app))!.current,false)

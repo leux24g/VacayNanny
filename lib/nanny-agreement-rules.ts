@@ -1,8 +1,8 @@
 import agreementDocument from './nanny-agreement-current.json'
 export const NANNY_AGREEMENT_CONSENT=agreementDocument.consent
-export const NANNY_AGREEMENT_VERSION = '2026-12-03-consent-22'
-export const NANNY_AGREEMENT_SHA256 = 'f097cfedd0258809d0a3028ea92a6d477666126990fb745b89b2fa0dd4519874'
-export const NANNY_AGREEMENT_PDF = '/documents/vacaynanny-nanny-agreement-2026-12-03.pdf'
+export const NANNY_AGREEMENT_VERSION = '2026-12-03-consent-22-formatted'
+export const NANNY_AGREEMENT_SHA256 = '5bdb4b00bc7f76563904e2e469c9ba7205402d134546c8c845c8d480979bc975'
+export const NANNY_AGREEMENT_PDF = '/documents/vacaynanny-nanny-agreement-2026-12-03-formatted.pdf'
 
 export type AgreementFields = {
   agreementAccepted: boolean

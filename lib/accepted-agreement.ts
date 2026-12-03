@@ -3,33 +3,32 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { PDFDocument, rgb } from 'pdf-lib'
-import fontkit from '@pdf-lib/fontkit'
-import { NANNY_AGREEMENT_PDF, NANNY_AGREEMENT_SHA256, NANNY_AGREEMENT_VERSION } from './nanny-agreement-rules'
+import { PDFDocument } from 'pdf-lib'
+import {AGREEMENT_TEMPLATES} from './agreement-templates'
 import { openWorkflow } from './workflow-secrets'
 import type { AgreementDetails } from './nanny-onboarding'
-import { wrapPdfText } from './agreement-pdf'
+import {wrapPdfText,createAgreementPaper,agreementColor} from './agreement-pdf'
 
 export async function storeAcceptedAgreement(db: SupabaseClient, recordId: string) {
   const saved = await db.from('nanny_agreement_records').select('*').eq('id', recordId).single()
   if (saved.error || !saved.data) throw new Error('Accepted agreement record is unavailable.')
   const record = saved.data
   if (record.document_path) return record.document_path as string
-  if (record.version !== NANNY_AGREEMENT_VERSION || record.document_sha256 !== NANNY_AGREEMENT_SHA256)
-    throw new Error('The archived template for this agreement version is required.')
-  const template = await readFile(join(process.cwd(), 'public', NANNY_AGREEMENT_PDF))
+  const templateInfo=AGREEMENT_TEMPLATES[record.version]
+  if (!templateInfo || record.document_sha256!==templateInfo.sha256) throw new Error('The archived template for this agreement version is required.')
+  const template = await readFile(join(process.cwd(), 'public', templateInfo.pdf))
   if (createHash('sha256').update(template).digest('hex') !== record.document_sha256) throw new Error('Agreement template fingerprint does not match.')
   const details = openWorkflow<AgreementDetails>(record.details)
-  const pdf = await PDFDocument.load(template); pdf.registerFontkit(fontkit)
-  const font = await pdf.embedFont(await readFile(join(process.cwd(), 'app/fonts/DejaVuSans.ttf')), { subset: true })
-  let page = pdf.addPage([595.28, 841.89]), y = 790
-  const space = () => { if(y<65){page=pdf.addPage([595.28,841.89]);y=790} }
+  const pdf=await PDFDocument.load(template),paper=await createAgreementPaper(pdf,record.version),{font,headingFont,colors}=paper
+  let page=paper.addPage(),y=727
+  paper.brand(page);y=650
+  page.drawText('ACCEPTED AGREEMENT · ONLINE CONSENT RECORD',{x:78,y,size:10.4,font:headingFont,color:agreementColor(colors.navy)});y-=22
+  const space = (height=14) => { if(y-height<61){page=paper.addPage();y=727} }
   const line = (label: string, value: string) => {
-    space(); page.drawText(label, { x: 45, y, size: 9, font, color: rgb(.28,.42,.33) }); y -= 17
-    for (const text of wrapPdfText(value, font, 10, 500)) { space(); page.drawText(text, { x: 45, y, size: 10, font, color: rgb(.09,.2,.3) }); y -= 15 }
-    y -= 12
+    space(42);page.drawText(label.toUpperCase(),{x:78,y,size:8,font:headingFont,color:agreementColor(colors.green)});y-=15
+    for(const text of wrapPdfText(value,font,8.65,456)){space();page.drawText(text,{x:78,y,size:8.65,font,color:agreementColor(colors.body)});y-=13.2}
+    y-=10
   }
-  line('VACAYNANNY — ACCEPTED AGREEMENT', 'Mandatory online consent recorded with application details')
   line('Agreement version', record.version)
   line('Original agreement SHA-256', record.document_sha256)
   line('Acceptance record / application', record.id + ' / ' + record.application_id)

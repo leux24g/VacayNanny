@@ -5,6 +5,7 @@ import { openWorkflow, sealWorkflow } from './workflow-secrets'
 import type { CurrentProfile } from './auth'
 import type { NannyApplication } from './types'
 import { createHash } from 'node:crypto'
+import {AGREEMENT_TEMPLATES} from './agreement-templates'
 
 export type AgreementAcceptance = {
   id?: string
@@ -60,7 +61,7 @@ export async function loadAgreementSummary(db: SupabaseClient, applicationId: st
     id: data.id, document_path: data.document_path, generated_at: data.generated_at,
     application_id: data.application_id, version: data.version, document_sha256: data.document_sha256,
     signer_name: data.signer_name, accepted_at: data.accepted_at,
-    current: current?.data === true && data.version === NANNY_AGREEMENT_VERSION && data.document_sha256 === NANNY_AGREEMENT_SHA256,
+    current: current?.data === true && AGREEMENT_TEMPLATES[data.version]?.sha256 === data.document_sha256,
     payout: {
       method: details.payoutMethod, accountName: details.payoutAccountName,
       bankName: details.payoutBankName, maskedNumber: '•••• ' + details.payoutAccountNumber.slice(-4),

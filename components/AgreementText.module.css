@@ -1,8 +1,40 @@
-.document { color:var(--deep); line-height:1.8; overflow-wrap:anywhere; }
-.header { padding:22px; border:1px solid #cdd6c7; border-radius:12px; background:#edf1e7; margin-bottom:24px; }
-.document .header h3 { font:500 clamp(1.25rem,3vw,1.65rem)/1.3 var(--font-playfair),Georgia,serif; color:var(--deep); text-transform:none; letter-spacing:0; border:0; padding:0; margin:8px 0 12px; }
-.version { font-size:.75rem; color:#476b54; margin:0; }
-.section { margin:28px 0; }
-.document .section h4 { font:600 1rem/1.5 var(--font-dm-sans),Arial,sans-serif; color:var(--deep); margin:0 0 14px; }
-.section p { margin:0 0 14px; font-size:.9rem; white-space:normal; }
-.bullet { padding-inline-start:14px; border-inline-start:2px solid #d0dbc9; }
+.document { color:#273746;background:#fff;border:1px solid #d9ded9;padding:clamp(18px,4vw,40px);margin-top:20px;line-height:1.65;overflow-wrap:anywhere;min-width:0;font-synthesis:style;container:agreement / inline-size; }
+.runningHeader {font-size:.58rem;line-height:1.6;color:#5f6d78;border-bottom:1px solid #d9ded9;padding-bottom:10px;margin:0 0 30px;letter-spacing:.01em;}
+.header {margin-bottom:24px;}
+.brand {display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+.brand img {width:60px;height:60px;flex-shrink:0;}
+.document .brandName {font-size:1.5rem;color:#193653;font-weight:400;letter-spacing:0;line-height:1.2;margin:0 0 9px;}
+.document .tagline {font-size:.68rem;color:#65717a;margin:0;line-height:1.5;}
+.document .header h3 {font-family:inherit;font-size:clamp(.83rem,2.2vw,1rem);font-weight:700;line-height:1.6;color:#5f6d78;text-transform:uppercase;text-align:center;letter-spacing:0;border:0;padding:0;margin:0 0 6px;}
+.document .subtitle {font-size:.78rem;line-height:1.6;font-style:italic;color:#5f6d78;text-align:center;margin:0;}
+.introduction {display:grid;gap:12px;margin-bottom:28px;}
+.callout {padding:12px 14px;border:1px solid #d9ded9;background:#f5f7f6;color:#344554;}
+.document .callout p {font-size:.8rem;line-height:1.6;margin:0;}
+.document .callout .calloutTitle {font-size:.75rem;margin:0 0 3px;font-weight:400;}
+.coral {background:#f8eee9;border-color:#e7d8d1;border-left:3px solid #e86f4e;}
+.green {background:#eaf3ee;border-color:#d3e2d8;border-left:3px solid #39765d;}
+.section {margin:24px 0;}
+.document .section h4,.document .activation h4 {font-family:inherit;font-size:1rem;font-weight:700;line-height:1.5;color:#193653;text-transform:uppercase;letter-spacing:0;margin:0 0 10px;padding:0;border:0;}
+.section p,.section li,.activation p {font-size:.84rem;line-height:1.65;white-space:normal;}
+.section p,.activation p {margin:0 0 12px;}
+.section ul {padding-left:20px;margin:0 0 12px;list-style:disc;}
+.section li {padding-left:1px;margin:0 0 5px;}
+.document .commission {width:100%;border-collapse:collapse;table-layout:fixed;margin:16px 0 20px;font-size:.8rem;}
+.commission caption {font-size:.75rem;text-align:left;color:#5f6d78;margin-bottom:7px;}
+.document .commission thead th {color:#fff;background:#193653;text-transform:uppercase;}
+.document .commission th,.document .commission td {padding:12px 10px;border:1px solid #d9ded9;text-align:left;vertical-align:middle;overflow-wrap:anywhere;}
+.commission tbody th {font-weight:400;}
+.commission tbody tr:nth-child(even) {background:#f7f8f7;}
+.activation {margin-top:22px;}
+.document .activation h4 {color:#39765d;font-size:.87rem;}
+.footer {border-top:1px solid #d9ded9;margin-top:34px;padding-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:.58rem;color:#5f6d78;line-height:1.6;}
+@media(max-width:480px){.brand{gap:10px}.brand img{width:48px;height:48px}.document .brandName{font-size:1.2rem}.document .tagline{font-size:.6rem}.callout{padding:11px}.document .commission{font-size:.7rem}.document .commission th,.document .commission td{padding:10px 5px}.document .section h4{font-size:.9rem}.footer{display:grid;text-align:center}}
+@media print{.document{border:0;padding:0}.section h4{break-after:avoid}.callout,.commission{break-inside:avoid}}
+
+.shortLabel {display:none;}
+.reader {border:1px solid #d9ded9;background:#fff;margin:20px 0;min-width:0;}
+.reader > summary {padding:14px;color:#193653;cursor:pointer;font-weight:700;line-height:1.5;}
+.reader[open] > summary {border-bottom:1px solid #d9ded9;}
+.reader > article {border:0;margin:0;}
+@container agreement (max-width:360px){.fullLabel{display:none}.shortLabel{display:inline}.document .commission thead th{white-space:nowrap;font-size:.65rem}.document .commission th,.document .commission td{padding:10px 5px;overflow-wrap:normal}}
+@media(max-width:480px){.reader > article{padding:14px}}

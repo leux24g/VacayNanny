@@ -9,7 +9,7 @@ import {completionReportErrors} from '../lib/completion-report'
 test('the published agreement PDF is the exact published version referenced by acceptance',async()=>{
  const pdf=await readFile('public'+NANNY_AGREEMENT_PDF)
  assert.equal(createHash('sha256').update(pdf).digest('hex'),NANNY_AGREEMENT_SHA256)
- const migration=await readFile('supabase/migrations/20261203074742_consent_agreements_and_nanny_payouts.sql','utf8')
+ const migration=await readFile('supabase/migrations/20261203082838_agreement_brand_format.sql','utf8')
  assert.ok(migration.includes(NANNY_AGREEMENT_SHA256))
 })
 test('agreement acceptance rejects unchecked or string consent, stale versions, wrong legal name and incomplete payout details',()=>{
