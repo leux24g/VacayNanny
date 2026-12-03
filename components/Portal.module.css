@@ -17,6 +17,11 @@
 .record { border:1px solid #17324d22; background:#fffdf8; border-radius:16px; padding:22px; margin:14px 0; overflow-wrap:anywhere; }
 .record dl { display:grid; grid-template-columns:minmax(95px,1fr) 2fr; gap:10px 16px; margin:18px 0; }
 .record dt { color:#17324da6; }.record dd { margin:0; }
+.supportCard { display:grid; gap:20px; }
+.supportCard p { margin:0; line-height:1.7; }
+.supportActions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; }
+.supportActions a { display:flex; align-items:center; justify-content:center; min-width:0; min-height:48px; padding:12px 16px; font-size:.88rem; line-height:1.5; text-align:center; }
+.supportHint { color:var(--text-muted); font-size:.82rem; }
 .steps { padding-left:22px; line-height:1.8; }.steps li { padding:5px 0; }
 .documentList { padding:0; list-style:none; }.documentList li { border-bottom:1px solid #17324d20; padding:12px 0; }
 .documentList a { overflow-wrap:anywhere; }

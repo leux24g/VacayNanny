@@ -249,7 +249,15 @@ export default async function AccountPage() {
           </section>
           <section id="client-support" className={portal.section} aria-labelledby="client-support-title">
             <h2 id="client-support-title">Support &amp; account security</h2>
-            <div className={portal.record}><p>Messages about an accepted booking stay with that booking. For assistance with an unconfirmed request, payments, cancellation or your personal details, contact our team and include the booking reference.</p><div className="booking-actions"><Link className="btn-ghost" href="/contact">Contact VacayNanny</Link><Link className="btn-ghost" href="/forgot-password">Change your password</Link><Link className="btn-ghost" href="/privacy">Privacy &amp; data requests</Link></div><p className="field-hint">Sign-in requires your password and an emailed code. Share a care completion code with the assigned nanny only after their agreed care is complete.</p></div>
+            <div className={`${portal.record} ${portal.supportCard}`}>
+              <p>Messages about an accepted booking stay with that booking. For assistance with an unconfirmed request, payments, cancellation or your personal details, contact our team and include the booking reference.</p>
+              <div className={portal.supportActions}>
+                <Link className="btn-ghost" href="/contact">Contact VacayNanny</Link>
+                <Link className="btn-ghost" href="/forgot-password">Change your password</Link>
+                <Link className="btn-ghost" href="/privacy">Privacy &amp; data requests</Link>
+              </div>
+              <p className={portal.supportHint}>Sign-in requires your password and an emailed code. Share a care completion code with the assigned nanny only after their agreed care is complete.</p>
+            </div>
           </section>
           </div>
           <section id="client-profile" className={portal.section} aria-label="Your account details"><AccountProfileForm profile={profile} /></section>

@@ -1,0 +1,42 @@
+.addons {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.addons legend {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: .7rem;
+  font-weight: 500;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.addonOptions { display: grid; gap: 4px; }
+
+.choice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--deep);
+  font-size: .86rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--coral);
+}
+
+.choice input:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
+.choice span { min-width: 0; }
+.price { white-space: nowrap; }
+.infantChoice { margin-bottom: 14px; }

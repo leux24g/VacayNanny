@@ -16,6 +16,7 @@ import { quoteRatesFromCatalog, tierOptionLabel } from '@/lib/catalog'
 import { formatKes } from '@/lib/constants'
 import { useDestinationNames } from '@/lib/useDestinationNames'
 import type { CareType } from '@/lib/types'
+import styles from './BookingModal.module.css'
 
 export type BookingDefaults = {
   childcarePath?: 'standard' | 'specialist'
@@ -469,36 +470,37 @@ export default function BookingModal({
                 </p>
               </div>
               {site.addons.some((addon) => addon.pricingMode === 'flat') && (
-                <div className="mfield" style={{ marginBottom: '1rem' }}>
-                  <label>Add-ons</label>
-                  {site.addons
-                    .filter((addon) => addon.pricingMode === 'flat' && addon.amountKes)
-                    .map((addon) => (
-                      <label
-                        className="force-assign"
-                        key={addon.code}
-                        style={{ marginBottom: 8 }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form.addonCodes.includes(addon.code)}
-                          onChange={(e) =>
-                            setForm((current) => ({
-                              ...current,
-                              addonCodes: e.target.checked
-                                ? [...current.addonCodes, addon.code]
-                                : current.addonCodes.filter(
-                                    (code) => code !== addon.code,
-                                  ),
-                            }))
-                          }
-                        />
-                        {addon.name} (+{formatKes(addon.amountKes || 0)})
-                      </label>
-                    ))}
-                </div>
+                <fieldset className={styles.addons}>
+                  <legend>Add-ons</legend>
+                  <div className={styles.addonOptions}>
+                    {site.addons
+                      .filter((addon) => addon.pricingMode === 'flat' && addon.amountKes)
+                      .map((addon) => (
+                        <label
+                          className={styles.choice}
+                          key={addon.code}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.addonCodes.includes(addon.code)}
+                            onChange={(e) =>
+                              setForm((current) => ({
+                                ...current,
+                                addonCodes: e.target.checked
+                                  ? [...current.addonCodes, addon.code]
+                                  : current.addonCodes.filter(
+                                      (code) => code !== addon.code,
+                                    ),
+                              }))
+                            }
+                          />
+                          <span>{addon.name} <span className={styles.price}>(+{formatKes(addon.amountKes || 0)})</span></span>
+                        </label>
+                      ))}
+                  </div>
+                </fieldset>
               )}
-              <label className="force-assign" style={{ marginBottom: 14 }}>
+              <label className={`${styles.choice} ${styles.infantChoice}`}>
                 <input
                   type="checkbox"
                   checked={form.infantCare}
@@ -513,7 +515,7 @@ export default function BookingModal({
                     }))
                   }
                 />
-                Infant care required (newborn / under 1 year)
+                <span>Infant care required (newborn / under 1 year)</span>
               </label>
               </>}
               <div className="mfield"><label htmlFor="booking-ages">Children’s ages (one per child, separated by commas)</label><input id="booking-ages" required value={childrenAges} onChange={e=>setChildrenAges(e.target.value)} placeholder="For example: 6, 3"/></div>
