@@ -3,7 +3,8 @@ import { workingHoursRecord } from '@/lib/working-hours'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { createServerClient } from '@/lib/supabase/service'
 import { randomUUID } from 'node:crypto'
-import { validateApplication } from '@/lib/application-validation'
+import {applicationIssues} from '@/lib/application-validation'
+import {applicationIssue,APPLICATION_FIELDS,type ApplicationField} from '@/lib/application-issues'
 import { createSupabaseServer } from '@/lib/supabase/server'
 import { slugify } from '@/lib/constants'
 import {
@@ -98,10 +99,6 @@ export async function POST(request: NextRequest) {
     const { payload: body, files, manifest } = parsed
     const fullName = String(body.fullName || '').trim()
     const email = String(body.email || '').trim()
-    if (!fullName || !email) {
-      return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 })
-    }
-
     const emailBlocked = await limitRoute(request, supabase, 'apply', {
       email,
       skipIp: true,
@@ -109,8 +106,7 @@ export async function POST(request: NextRequest) {
     if (emailBlocked) return emailBlocked
 
     const prepared = await prepareApplicationFiles(files)
-    if ('error' in prepared)
-      return NextResponse.json({ error: prepared.error }, { status: 400 })
+    if('error' in prepared){const issues=prepared.field&&Object.hasOwn(APPLICATION_FIELDS,prepared.field)?[applicationIssue(prepared.field as ApplicationField,prepared.error)]:[];return NextResponse.json({error:prepared.error,issues},{status:400})}
 
     let userId: string | null = null
     try {
@@ -121,12 +117,11 @@ export async function POST(request: NextRequest) {
       userId = user?.email?.toLowerCase() === email.toLowerCase() ? user.id : null
     } catch {}
 
-    const errors = validateApplication(
+    const issues = applicationIssues(
       body,
       prepared.files.map((file) => file.kind),
     )
-    if (errors.length)
-      return NextResponse.json({ error: errors[0], errors }, { status: 400 })
+    if(issues.length)return NextResponse.json({error:issues[0].message,errors:issues.map(issue=>issue.message),issues},{status:400})
     let legacyId:string|null=null
     if(body.existingApplicationId){
       const {getCurrentProfile}=await import('@/lib/auth')

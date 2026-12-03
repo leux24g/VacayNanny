@@ -119,9 +119,11 @@ export function parseNannyDraft(raw: string | null, initial: Partial<NannyDraft>
       if (Array.isArray(expected)) {
         if (Array.isArray(value) && value.every(item => typeof item === 'string')) Object.assign(result, { [key]: value })
       } else if (typeof expected === 'object') {
-        if (value && typeof value === 'object' && key === 'agreement') result.agreement = { ...EMPTY_AGREEMENT, ...value }
+        if (value && typeof value === 'object' && key === 'agreement') result.agreement = Object.fromEntries(Object.entries(EMPTY_AGREEMENT).map(([field,fallback])=>[field,typeof value[field]===typeof fallback?value[field]:fallback])) as AgreementFields
       } else if (typeof value === typeof expected) Object.assign(result, { [key]: value })
     }
+    if(result.cogcStatus==='have')result.cogcStatus='yes'
+    if(result.cogcStatus==='pending')result.cogcStatus='no'
     result.step = Math.min(3, Math.max(0, Math.trunc(result.step) || 0))
     result.maxStep = Math.min(3, Math.max(result.step, Math.trunc(result.maxStep) || 0))
     if (result.agreement.agreementVersion !== EMPTY_AGREEMENT.agreementVersion) result.agreement = { ...result.agreement, agreementAccepted: false, agreementVersion: EMPTY_AGREEMENT.agreementVersion }

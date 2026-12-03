@@ -5,7 +5,10 @@ import { workingHoursSummary } from '@/lib/working-hours'
 import {clientFetch} from '@/lib/client-request'
 
 import { createSupabaseBrowser } from '@/lib/supabase/browser'
-import { validateApplication } from '@/lib/application-validation'
+import {applicationIssues} from '@/lib/application-validation'
+import {APPLICATION_UPLOAD_FIELDS,applicationIssue,mergeApplicationIssues,readApplicationIssues,type ApplicationField,type ApplicationIssue} from '@/lib/application-issues'
+import {nannyApplicationPayload} from '@/lib/application-payload'
+import {ApplicationField as ValidatedField,ApplicationValidationContext,ApplicationErrorSummary,useApplicationControl,validationControlProps} from './ApplicationValidation'
 import { multipleChildrenLabel } from '@/lib/application-docs'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -36,24 +39,6 @@ const COUNTRY_CODES = [
   { flag: '🇺🇸', code: '+1', label: 'USA' },
 ]
 
-/* ── Kenya phone validation ── */
-function isValidKenyanNumber(phone: string): boolean {
-  const cleaned = phone.replace(/\D/g, '').replace(/^254/, '').replace(/^0/, '')
-  if (cleaned.length !== 9) return false
-  return /^[17]\d{8}$/.test(cleaned)
-}
-
-/* ── Age validation (must be >= 21) ── */
-function checkAge(dob: string): boolean {
-  if (!dob) return false
-  const d = new Date(dob)
-  const today = new Date()
-  let age = today.getFullYear() - d.getFullYear()
-  const m = today.getMonth() - d.getMonth()
-  if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--
-  return age >= 21
-}
-
 /* ── Steps config ── */
 const STEPS = ['About you & identity', 'Experience & checks', 'References & availability', 'Review & agreement']
 
@@ -67,9 +52,11 @@ function CheckItem({
   checked: boolean
   onChange: (v: boolean) => void
 }) {
+  const control=useApplicationControl()
   return (
     <label className={`check-item${checked ? ' checked' : ''}`}>
       <input
+        {...control}
         className={styles.checkNative}
         type="checkbox"
         checked={checked}
@@ -93,8 +80,9 @@ function RadioCard({
   selected: boolean
   onClick: () => void
 }) {
+  const control=useApplicationControl()
   return (
-    <button type="button" aria-pressed={selected} className={`radio-card${selected ? ' selected' : ''}`} onClick={onClick}>
+    <button {...control} type="button" aria-pressed={selected} className={`radio-card${selected ? ' selected' : ''}`} onClick={onClick}>
       <div className={`radio-dot${selected ? ' selected' : ''}`} />
       <span className="radio-label">{label}</span>
     </button>
@@ -115,12 +103,13 @@ function PhoneInput({
   onCodeChange: (c: string) => void
   id?: string
 }) {
+  const control=useApplicationControl()
   return (
     <div className="phone-wrap">
       <select className="country-code-btn" aria-label={id ? `${id} country calling code` : 'Country calling code'} value={countryCode} onChange={event => onCodeChange(event.target.value)} style={{maxWidth:115,minWidth:85,border:0,borderRight:'1px solid #17324d22',background:'transparent',padding:'12px 6px'}}>
         {COUNTRY_CODES.map(country=><option key={country.code} value={country.code}>{country.flag} {country.code}</option>)}
       </select>
-      <input id={id} type="tel" value={value} onChange={event=>onChange(event.target.value)} autoComplete="tel-national" maxLength={20} placeholder="7xx xxx xxx" style={{background:'transparent',border:'none',borderRadius:'0 10px 10px 0',flex:1,minWidth:0}} />
+      <input {...control} id={id} type="tel" value={value} onChange={event=>onChange(event.target.value)} autoComplete="tel-national" maxLength={20} placeholder="7xx xxx xxx" style={{background:'transparent',border:'none',borderRadius:'0 10px 10px 0',flex:1,minWidth:0}} />
     </div>
   )
 }
@@ -139,10 +128,14 @@ function UploadBox({
   selectedFile?: File
   onFile: (name: string, file: File | null) => boolean | void
 }) {
+  const input=useRef<HTMLInputElement>(null)
+  const control=useApplicationControl()
   const filename = selectedFile?.name || ''
   return (
     <div className={`upload-box${filename ? ' uploaded' : ''}`}>
       <input
+        {...control}
+        ref={input}
         type="file"
         aria-label={label}
         accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,image/*"
@@ -163,6 +156,7 @@ function UploadBox({
       <div className="upload-icon">{filename ? '✅' : '📁'}</div>
       <p>{filename || label}</p>
       {hint && <span>{hint}</span>}
+      {selectedFile&&<button type="button" className={styles.removeUpload} onClick={()=>{onFile(name,null);if(input.current)input.current.value=''}}>Remove selected file</button>}
     </div>
   )
 }
@@ -174,7 +168,6 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   const draftKey = existingApplicationId ? `${DRAFT_KEY}:${existingApplicationId}` : accountId ? `${DRAFT_KEY}:${accountId}` : DRAFT_KEY
   const { draft, updateDraft, saveStatus, clearDraft } = useNannyDraft(draftKey, initialContact)
   const { files, setFile, filesReady, filesSaving, filesError, clearFiles } = useDraftFiles(draftKey)
-  const uploads = Object.fromEntries(Object.keys(files).map(key => [key, true]))
   const { firstName, lastName, dob, gender, phone, email, county, town, step } = draft
   const previousStep = useRef(step)
   function patchDraft(partial: Partial<NannyDraft>) {
@@ -194,7 +187,12 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   const setSubmitted = (value: boolean) => patchDraft({ submitted: value })
   const [submitting, setSubmitting] = useState(false)
   const [uploadProgress, setUploadProgress] = useState('')
-  const [errors, setErrors] = useState<string[]>([])
+  const [errors,setErrors]=useState<string[]>([])
+  const [validationDate]=useState(()=>new Date())
+  const [validatedSteps,setValidatedSteps]=useState([false,false,false,false])
+  const [uploadProblems,setUploadProblems]=useState<Partial<Record<ApplicationField,string>>>({})
+  const [serverIssues,setServerIssues]=useState<Array<ApplicationIssue & {snapshot:string}>>([])
+  const [focusRequest,setFocusRequest]=useState<{field:ApplicationField;sequence:number}|null>(null)
 
   function scrollToForm() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -210,11 +208,12 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   useEffect(() => {
     if (previousStep.current === step) return
     previousStep.current = step
+    if(focusRequest)return
     scrollToForm()
     formPanel.current
       ?.querySelector<HTMLElement>('.step-header h2')
       ?.focus({ preventScroll: true })
-  }, [step])
+  }, [step,focusRequest])
 
   const { countryCode, languages, bio, idNumber, kraPin, cogcStatus, cogcDate, expYears, ageGroups, services, certifications, swimming, cooking, tutoring, driving, specialNeeds, ref1Name, ref1Rel, ref1Employer, ref1Phone, ref1Email, ref1Contact, ref2Name, ref2Rel, ref2Employer, ref2Phone, ref2Email, ref2Contact, availDays, earliestStart, latestEnd, willingTravel, prefLocations, comfortPets, comfortMultiple, consent1, consent2, consent3, agreement } = draft
   const setCountryCode = (value: string) => patchDraft({ countryCode: value })
@@ -256,176 +255,83 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   const setAgreement = (value: AgreementFields) => patchDraft({ agreement: value })
   const catalogDestinations = useDestinationNames()
   const locationChoices = mergeDestinationChoices(catalogDestinations, [...APPLY_EXTRA_DESTINATIONS, ...prefLocations])
-  useEffect(() => {
-    if (errors.length) formPanel.current?.querySelector<HTMLElement>('.step-error')?.focus()
-  }, [errors])
+  const payload=nannyApplicationPayload(draft,existingApplicationId)
+  const fileKinds=Object.keys(files).map(key=>APPLICATION_UPLOAD_FIELDS[key]||key)
+  const clientIssues=applicationIssues(payload,fileKinds,validationDate)
+  function snapshot(field:ApplicationField){
+    const file=Object.entries(APPLICATION_UPLOAD_FIELDS).find(([,value])=>value===field)?.[0]
+    if(file)return JSON.stringify(files[file]?[files[file].name,files[file].size,files[file].lastModified]:null)
+    if(field==='workingHours')return JSON.stringify([payload.workingHoursAnytime,payload.earliestStart,payload.latestEnd])
+    if(field==='agreementAccepted')return JSON.stringify([payload.agreementAccepted,payload.agreementVersion])
+    return JSON.stringify(payload[field as keyof typeof payload]??null)
+  }
+  const uploadedIssues=Object.entries(uploadProblems).filter(([field])=>field!=='cogc'||['yes','have','renewing'].includes(cogcStatus)).map(([field,message])=>applicationIssue(field as ApplicationField,message!))
+  const currentServerIssues=serverIssues.filter(issue=>issue.snapshot===snapshot(issue.field)&&(issue.field!=='cogc'||['yes','have','renewing'].includes(cogcStatus))&&(issue.field!=='cogcDate'||cogcStatus==='yes'))
+  const allIssues=mergeApplicationIssues(uploadedIssues,currentServerIssues,clientIssues)
+  const visibleIssues=mergeApplicationIssues(uploadedIssues,currentServerIssues,clientIssues.filter(issue=>validatedSteps[issue.step]))
+  const stepIssueCounts=STEPS.map((_,index)=>visibleIssues.filter(issue=>issue.step===index).length)
+  function focusIssue(issue:ApplicationIssue){
+    setStep(issue.step)
+    setFocusRequest(previous=>({field:issue.field,sequence:(previous?.sequence||0)+1}))
+  }
+  useEffect(()=>{
+    if(!focusRequest)return
+    const frame=requestAnimationFrame(()=>{
+      const field=formPanel.current?.querySelector<HTMLElement>(`[data-validation-field="${focusRequest.field}"]`)
+      if(!field)return
+      for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement)parent.open=true
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      field.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'})
+      const input=field.querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled])')
+      ;(input||field).focus({preventScroll:true})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[step,focusRequest])
+  useEffect(()=>{if(errors.length)formPanel.current?.querySelector<HTMLElement>('.step-error')?.focus()},[errors])
+  function showServerIssues(body:{issues?:unknown}){
+    const issues=readApplicationIssues(body.issues)
+    if(!issues.length)return false
+    setServerIssues(issues.map(issue=>({...issue,snapshot:snapshot(issue.field)})))
+    setValidatedSteps([true,true,true,true]);setErrors([]);focusIssue(issues[0]);return true
+  }
 
   function toggleArr(arr: string[], val: string, set: (a: string[]) => void) {
     set(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val])
   }
 
-  function handleUpload(name: string, file: File | null) {
-    if (file && file.size > APPLICATION_FILE_MAX_BYTES) {
-      setErrors(['Each file must be 5 MB or smaller.'])
-      return false
-    }
-    if (file) setErrors([])
-    setFile(name, file)
-    return true
+  function handleUpload(name:string,file:File|null){
+    const field=APPLICATION_UPLOAD_FIELDS[name]||'certificate'
+    const photo=['photo','selfie'].includes(field)
+    const extension=file?.name.split('.').pop()?.toLowerCase()||''
+    const problem=file?.size===0?'Choose a file that contains your document.':file&&file.size>APPLICATION_FILE_MAX_BYTES?'Each file must be 5 MB or smaller.':file&&!['jpg','jpeg','png','webp','pdf','heic','heif'].includes(extension)?'Choose a JPG, PNG, WebP, HEIC or PDF document.':file&&photo&&extension==='pdf'?'Choose a JPG, PNG, WebP or HEIC photo for this field.':''
+    if(problem){setUploadProblems(previous=>({...previous,[field]:problem}));focusIssue(applicationIssue(field,problem));return false}
+    setUploadProblems(previous=>{const next={...previous};delete next[field];return next})
+    setServerIssues(previous=>previous.filter(issue=>issue.field!==field));setFile(name,file);return true
   }
 
-  // ── Validate each step ──
-  function validate(): string[] {
-    const errs: string[] = []
-    if (step === 0) {
-      if (!firstName.trim()) errs.push('First name is required.')
-      if (!lastName.trim()) errs.push('Last name is required.')
-      if (!dob) errs.push('Date of birth is required.')
-      else if (!checkAge(dob)) errs.push('You must be at least 21 years old to apply.')
-      if (!gender) errs.push('Gender is required.')
-      if (!phone.trim()) errs.push('Phone number is required.')
-      else if (countryCode === '+254' && !isValidKenyanNumber(phone))
-        errs.push('Enter a valid Kenyan phone number (e.g. 07xx or 011x).')
-      if (!email.trim()) errs.push('Email is required.')
-      else if (!/\S+@\S+\.\S+/.test(email)) errs.push('Enter a valid email address.')
-      if (!county.trim()) errs.push('County is required.')
-      if (!town.trim()) errs.push('Town is required.')
-      if (languages.length === 0) errs.push('Select at least one language.')
+  function goStep(n:number,validateCurrent=false){
+    if(!filesReady)return
+    if(n>step&&(validateCurrent||n>draft.maxStep)){
+      setValidatedSteps(previous=>previous.map((value,index)=>index===step?true:value))
+      const issues=allIssues.filter(issue=>issue.step===step)
+      if(issues.length){setErrors([]);focusIssue(issues[0]);return}
     }
-    if (step === 0) {
-      if (!idNumber.trim()) errs.push('National ID number is required.')
-      if (!uploads['nationalId']) errs.push('National ID front photo is required.')
-      if (!uploads['nationalIdBack']) errs.push('National ID back photo is required.')
-      if (!uploads['headshot']) errs.push('A passport-style photo is required.')
-      if (!uploads['selfie']) errs.push('An identity selfie holding your ID is required.')
-    }
-    if (step === 1) {
-      if (!cogcStatus) errs.push('Police clearance status is required.')
-      if (cogcStatus === 'yes' && !uploads.cogc) errs.push('Upload the police clearance certificate you declared.')
-    }
-    if (step === 1) {
-      if (!expYears) errs.push('Years of experience is required.')
-      if (ageGroups.length === 0) errs.push('Select at least one age group.')
-      if (services.length === 0) errs.push('Select at least one service.')
-    }
-    if (step === 2) {
-      if (!ref1Name.trim()) errs.push('Reference 1 name is required.')
-      if (!ref1Phone.trim()) errs.push('Reference 1 phone is required.')
-      if (!ref1Rel) errs.push('Reference 1 relationship is required.')
-      if (!ref2Name.trim()) errs.push('Reference 2 name is required.')
-      if (!ref2Phone.trim()) errs.push('Reference 2 phone is required.')
-      if (!ref2Rel) errs.push('Reference 2 relationship is required.')
-      if (
-        ref1Email &&
-        ref2Email &&
-        ref1Email.trim().toLowerCase() === ref2Email.trim().toLowerCase()
-      )
-        errs.push('Reference emails must be different.')
-      if (ref1Phone.trim() === ref2Phone.trim())
-        errs.push('Reference phone numbers must be different.')
-    }
-    if (step === 2) {
-      if (availDays.length === 0) errs.push('Select at least one available day.')
-      if (!willingTravel) errs.push('Please indicate willingness to travel.')
-    }
-    if (step === 3) {
-      if (!consent1) errs.push('Please consent to background checks.')
-      if (!consent2) errs.push('Please consent to data usage.')
-      if (!consent3) errs.push('Please confirm the accuracy of your application.')
-    }
-    return errs
-  }
-
-  function goStep(n: number) {
-    if (!filesReady) return
-    if (n > step && n > draft.maxStep) {
-      const errs = validate()
-      if (errs.length) {
-        setErrors(errs)
-        scrollToForm()
-        return
-      }
-    }
-    setErrors([])
-    setStep(n)
+    setFocusRequest(null);setErrors([]);setStep(n)
   }
 
   async function submitForm() {
     if (submitting) return
-    const payload = {
-      submissionKey: draft.submissionKey || submissionKey.current,
-      existingApplicationId,
-      fullName: `${firstName} ${lastName}`,
-      dateOfBirth: dob,
-      phone,
-      countryCode,
-      email,
-      gender,
-      languages,
-      county,
-      town,
-      nationalIdNumber: idNumber,
-      kraPin,
-      cogcStatus,
-      cogcDate: cogcDate || null,
-      experienceYears: expYears,
-      ageGroups,
-      services,
-      bio,
-      certifications: certifications.filter(Boolean),
-      ref1Name,
-      ref1Relationship: ref1Rel,
-      ref1Phone,
-      ref1Email,
-      ref1Employer,
-      ref1Contact,
-      ref2Name,
-      ref2Relationship: ref2Rel,
-      ref2Phone,
-      ref2Email,
-      ref2Employer,
-      ref2Contact,
-      availableDays: availDays,
-      workingHoursAnytime: draft.workingHoursAnytime,
-      earliestStart: draft.workingHoursAnytime ? null : earliestStart,
-      latestEnd: draft.workingHoursAnytime ? null : latestEnd,
-      willingToTravel: willingTravel,
-      preferredLocations: prefLocations,
-      comfortablePets: comfortPets,
-      comfortableMultiple: comfortMultiple,
-      swimming,
-      cooking,
-      tutoring,
-      driving,
-      specialNeeds,
-      consentBackground: consent1,
-      consentTerms: consent2,
-      consentAccuracy: consent3,
-      ...agreement,
-    }
-    const mapKinds: Record<string, string> = {
-      headshot: 'photo',
-      nationalId: 'id_front',
-      nationalIdBack: 'id_back',
-      selfie: 'selfie',
-      cogc: 'cogc',
-      passport: 'passport',
-      certs: 'certificate',
-    }
-    const errors = validateApplication(
-      payload,
-      Object.keys(files).map((key) => mapKinds[key] || key),
-    )
-    if (errors.length) {
-      setErrors(errors)
-      scrollToForm()
-      return
-    }
+    const payload=nannyApplicationPayload(draft,existingApplicationId,submissionKey.current)
+    if(!draft.submissionKey)patchDraft({submissionKey:payload.submissionKey})
+    if(!filesReady)return
+    setValidatedSteps([true,true,true,true]);setErrors([])
+    if(allIssues.length){focusIssue(allIssues[0]);return}
+    setServerIssues([])
     setSubmitting(true)
     setUploadProgress('Preparing private uploads…')
     try {
       const namedFiles = Object.entries(files).map(([key, file]) => ({
-        key: mapKinds[key] || key,
+        key: APPLICATION_UPLOAD_FIELDS[key] || key,
         file,
       }))
       const preparation = await clientFetch('/api/apply/uploads', {
@@ -441,8 +347,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
         }),
       })
       const prepared = await preparation.json()
-      if (!preparation.ok)
-        throw new Error(prepared.error || 'Could not prepare your uploads.')
+      if(!preparation.ok){if(showServerIssues(prepared))return;throw new Error(prepared.error||'Could not prepare your uploads.')}
       const storage = createSupabaseBrowser().storage
       for (const [index, entry] of prepared.entries.entries()) {
         setUploadProgress(
@@ -472,7 +377,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
         updateDraft(() => ({ ...EMPTY_DRAFT, firstName, lastName, email, submitted: true }))
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } else {
-        setErrors([data?.error || 'Submission failed. Please try again.'])
+        if(!showServerIssues(data||{}))setErrors([data?.error || 'Submission failed. Please try again.'])
       }
     } catch (error) {
       setErrors([
@@ -618,14 +523,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                 >
                   {STEPS.map((label, index) => (
                     <option key={label} value={index} disabled={!filesReady || index > draft.maxStep}>
-                      {index + 1} of {STEPS.length} · {label}
+                      {index + 1} of {STEPS.length} · {label}{stepIssueCounts[index]?` — ${stepIssueCounts[index]} to fix`:''}
                     </option>
                   ))}
                 </select>
               </label>
               <ol>
                 {STEPS.map((label, index) => (
-                  <li key={label}>
+                  <li key={label} className={stepIssueCounts[index]?styles.stepHasError:undefined}>
                     <button
                       type="button"
                       disabled={!filesReady || index > draft.maxStep}
@@ -633,25 +538,16 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                       onClick={() => goStep(index)}
                     >
                       <span className={index < draft.maxStep ? styles.complete : ''}>
-                        {index < draft.maxStep ? '✓' : index + 1}
+                        {stepIssueCounts[index]?'!':index < draft.maxStep ? '✓' : index + 1}
                       </span>
-                      <span>{label}</span>
+                      <span>{label}{stepIssueCounts[index]>0&&<span className={styles.stepIssueCount}>{stepIssueCounts[index]} to fix</span>}</span>
                     </button>
                   </li>
                 ))}
               </ol>
             </nav>
-            <div className={`form-container ${styles.form}`} id="application-form">
-              {errors.length > 0 && (
-                <div className="step-error" role="alert" tabIndex={-1}>
-                  <strong>Please fix the following:</strong>
-                  <ul>
-                    {errors.map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            <ApplicationValidationContext.Provider value={visibleIssues}><div className={`form-container ${styles.form}`} id="application-form">
+              <ApplicationErrorSummary issues={visibleIssues} errors={errors} onSelect={focusIssue}/>
 
               {/* ── STEP 1: Personal Info ── */}
               <p role="status" aria-live="polite" className="draft-status">{!filesReady ? 'Restoring your saved documents…' : filesSaving ? 'Saving selected documents…' : filesError || saveStatus}</p>
@@ -669,7 +565,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   <div className="form-card">
                     <h3>Basic Details</h3>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="firstName" className="field">
                         <label htmlFor="app-first-name">
                           First Name <span className="req">*</span>
                         </label>
@@ -681,8 +577,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setFirstName(e.target.value)}
                           placeholder="Jane"
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="lastName" className="field">
                         <label htmlFor="app-last-name">
                           Last Name <span className="req">*</span>
                         </label>
@@ -694,14 +590,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setLastName(e.target.value)}
                           placeholder="Doe"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="dateOfBirth" className="field">
                         <label htmlFor="app-dob">
                           Date of Birth <span className="req">*</span>
                         </label>
-                        <DatePicker
+                        <DatePicker {...validationControlProps(visibleIssues,'dateOfBirth')}
                           id="app-dob"
                           autoComplete="bday"
                           calendarLabel="date of birth"
@@ -710,8 +606,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onValueChange={setDob}
                         />
                         <span className="field-hint">Must be 21 years or older.</span>
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="gender" className="field">
                         <label htmlFor="app-gender">
                           Gender <span className="req">*</span>
                         </label>
@@ -726,14 +622,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           <option>Non-binary</option>
                           <option>Prefer not to say</option>
                         </select>
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
                   <div className="form-card">
                     <h3>Contact Details</h3>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="phone" className="field">
                         <label htmlFor="app-phone">
                           Phone Number <span className="req">*</span>
                         </label>
@@ -747,8 +643,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         <span className="field-hint">
                           Kenyan numbers: 07xx or 011x format
                         </span>
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="email" className="field">
                         <label htmlFor="app-email">
                           Email Address <span className="req">*</span>
                         </label>
@@ -761,10 +657,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="jane@email.com"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="county" className="field">
                         <label htmlFor="app-county">
                           County <span className="req">*</span>
                         </label>
@@ -826,8 +722,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                             <option key={c}>{c}</option>
                           ))}
                         </select>
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="town" className="field">
                         <label htmlFor="app-town">
                           Town / City <span className="req">*</span>
                         </label>
@@ -838,11 +734,11 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setTown(e.target.value)}
                           placeholder="e.g. Diani Beach"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
-                  <div className="form-card">
+                  <ValidatedField field="languages" className="form-card">
                     <h3>Languages Spoken</h3>
                     <div className="check-grid">
                       {[
@@ -864,13 +760,13 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         />
                       ))}
                     </div>
-                  </div>
+                  </ValidatedField>
 
                   <div className="form-card">
                     <h3>
                       Brief Bio <span className="optional-tag">Optional</span>
                     </h3>
-                    <div className="field field-row single">
+                    <ValidatedField field="bio" className="field field-row single">
                       <label htmlFor="application-detail-1">Tell families about yourself</label>
                       <textarea id="application-detail-1"
                         value={bio}
@@ -878,7 +774,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         placeholder="Describe your personality, childcare philosophy, and what families can expect from you..."
                         style={{ minHeight: '120px' }}
                       />
-                    </div>
+                    </ValidatedField>
                   </div>
 
 
@@ -906,7 +802,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   <div className="form-card">
                     <h3>Government ID</h3>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="nationalIdNumber" className="field">
                         <label htmlFor="application-detail-2">
                           National ID Number <span className="req">*</span>
                         </label>
@@ -916,8 +812,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setIdNumber(e.target.value)}
                           placeholder="e.g. 12345678"
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="kraPin" className="field">
                         <label htmlFor="application-detail-3">
                           KRA PIN <span className="optional-tag">Optional</span>
                         </label>
@@ -927,48 +823,48 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setKraPin(e.target.value)}
                           placeholder="A000000000Z"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
                   <div className="form-card">
                     <h3>Document Uploads</h3>
                     <div className="upload-grid">
-                      <UploadBox
+                      <ValidatedField field="id_front" className=""><UploadBox
                         name="nationalId"
                         selectedFile={files["nationalId"]}
                         label="Upload National ID (front)"
                         hint="JPG, PNG or PDF · Max 5MB"
                         onFile={handleUpload}
-                      />
-                      <UploadBox
+                      /></ValidatedField>
+                      <ValidatedField field="id_back" className=""><UploadBox
                         name="nationalIdBack"
                         selectedFile={files["nationalIdBack"]}
                         label="Upload National ID (back)"
                         hint="JPG, PNG or PDF · Max 5MB"
                         onFile={handleUpload}
-                      />
+                      /></ValidatedField>
                     </div>
-                    <UploadBox
+                    <ValidatedField field="passport" className=""><UploadBox
                       name="passport"
                         selectedFile={files["passport"]}
                       label="Upload Passport Photo Page (optional)"
                       hint="Required for Gold-tier international travel nannies"
                       onFile={handleUpload}
-                    />
+                    /></ValidatedField>
                   </div>
 
                   <div className="form-card">
                     <h3>
                       Headshot Photo <span className="req">*</span>
                     </h3>
-                    <UploadBox
+                    <ValidatedField field="photo" className=""><UploadBox
                       name="headshot"
                         selectedFile={files["headshot"]}
                       label="Upload a clear headshot photo"
                       hint="JPG or PNG · Professional photo preferred · Max 5MB"
                       onFile={handleUpload}
-                    />
+                    /></ValidatedField>
                   </div>
 
                   <div className="form-card">
@@ -985,18 +881,18 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                       Hold your National ID next to your face. Good lighting, face clearly
                       visible.
                     </p>
-                    <UploadBox
+                    <ValidatedField field="selfie" className=""><UploadBox
                       name="selfie"
                         selectedFile={files["selfie"]}
                       label="Upload identity selfie"
                       hint="JPG or PNG · Face and ID both visible"
                       onFile={handleUpload}
-                    />
+                    /></ValidatedField>
                   </div>
 
                   <div className="btn-row">
                     <span />
-                    <button className="btn-primary" onClick={() => goStep(1)}>Continue →</button>
+                    <button className="btn-primary" onClick={() => goStep(1,true)}>Continue →</button>
                   </div>
                 </div>
               )}
@@ -1013,7 +909,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </p>
                   </div>
 
-                  <div className="form-card">
+                  <ValidatedField field="cogcStatus" className="form-card">
                     <h3>Certificate of Good Conduct (CoGC)</h3>
                     <p
                       style={{
@@ -1053,25 +949,25 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                       />
                     </div>
                     {cogcStatus === 'yes' && (
-                      <div className="field" style={{ marginTop: '16px' }}>
+                      <ValidatedField field="cogcDate" className="field" style={{ marginTop: '16px' }}>
                         <label htmlFor="application-detail-4">CoGC Issue Date</label>
-                        <DatePicker id="application-detail-4"
+                        <DatePicker {...validationControlProps(visibleIssues,'cogcDate')} id="application-detail-4"
                           calendarLabel="CoGC issue date"
                           max={todayInNairobi()}
                           value={cogcDate}
                           onValueChange={setCogcDate}
                         />
-                      </div>
+                      </ValidatedField>
                     )}
                     {(cogcStatus === 'yes' || cogcStatus === 'renewing') && (
                       <div style={{ marginTop: '16px' }}>
-                        <UploadBox
+                        <ValidatedField field="cogc" className=""><UploadBox
                           name="cogc"
                         selectedFile={files["cogc"]}
-                          label="Upload your CoGC (optional at this stage)"
+                          label={cogcStatus==='yes'?'Upload your CoGC':'Upload renewal documents (optional)'}
                           hint="PDF, JPG or PNG · Max 5MB"
                           onFile={handleUpload}
-                        />
+                        /></ValidatedField>
                       </div>
                     )}
                     {cogcStatus === 'no' && (
@@ -1082,7 +978,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         immediately. Cost is approximately KES 1,050.
                       </div>
                     )}
-                  </div>
+                  </ValidatedField>
 
 
                 </div>
@@ -1103,7 +999,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   <div className="form-card">
                     <h3>Experience</h3>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="experienceYears" className="field">
                         <label htmlFor="application-detail-5">
                           Years of Childcare Experience <span className="req">*</span>
                         </label>
@@ -1121,11 +1017,11 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           <option value="7">6–9 years</option>
                           <option value="10">10+ years</option>
                         </select>
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
-                  <div className="form-card">
+                  <ValidatedField field="ageGroups" className="form-card">
                     <h3>
                       Age Groups You Can Care For <span className="req">*</span>
                     </h3>
@@ -1147,9 +1043,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         />
                       ))}
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="services" className="form-card">
                     <h3>
                       Services You Provide <span className="req">*</span>
                     </h3>
@@ -1176,9 +1072,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         />
                       ))}
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="certifications" className="form-card">
                     <h3>
                       Certifications{' '}
                       <span className="optional-tag">Optional but recommended</span>
@@ -1249,18 +1145,18 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     >
                       + Add Certificate
                     </button>
-                    {certifications.some(Boolean) && (
+                    {(certifications.some(Boolean)||files.certs) && (
                       <div style={{ marginTop: '16px' }}>
-                        <UploadBox
+                        <ValidatedField field="certificate" className=""><UploadBox
                           name="certs"
                         selectedFile={files["certs"]}
                           label="Upload certificate documents"
                           hint="You can upload a single PDF with all certificates"
                           onFile={handleUpload}
-                        />
+                        /></ValidatedField>
                       </div>
                     )}
-                  </div>
+                  </ValidatedField>
 
 
                 </div>
@@ -1275,7 +1171,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     <p>Help families know exactly what you bring to their holiday.</p>
                   </div>
 
-                  <div className="form-card">
+                  <ValidatedField field="swimming" className="form-card">
                     <h3>Swimming</h3>
                     <div className="radio-cards">
                       <RadioCard
@@ -1299,9 +1195,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setSwimming('lifeguard')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="cooking" className="form-card">
                     <h3>Cooking for Children</h3>
                     <div className="radio-cards">
                       <RadioCard
@@ -1320,9 +1216,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setCooking('experienced')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="tutoring" className="form-card">
                     <h3>Tutoring / Educational Support</h3>
                     <div className="radio-cards">
                       <RadioCard
@@ -1346,9 +1242,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setTutoring('montessori')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="driving" className="form-card">
                     <h3>Driving</h3>
                     <div className="radio-cards">
                       <RadioCard
@@ -1367,9 +1263,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setDriving('international')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="specialNeeds" className="form-card">
                     <h3>Special Needs Experience</h3>
                     <div className="radio-cards">
                       <RadioCard
@@ -1393,7 +1289,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setSpecialNeeds('certified')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
                   {/* Tier eligibility preview */}
                   <div className="form-card">
@@ -1458,7 +1354,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
 
                   <div className="btn-row">
                     <button className="btn-ghost" onClick={() => goStep(0)}>← Back</button>
-                    <button className="btn-primary" onClick={() => goStep(2)}>Continue →</button>
+                    <button className="btn-primary" onClick={() => goStep(2,true)}>Continue →</button>
                   </div>
                 </div>
               )}
@@ -1478,7 +1374,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   <div className="reference-block">
                     <h4>Reference 1</h4>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref1Name" className="field">
                         <label htmlFor="application-detail-6">
                           Full Name <span className="req">*</span>
                         </label>
@@ -1488,8 +1384,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef1Name(e.target.value)}
                           placeholder="e.g. Mary Kamau"
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="ref1Relationship" className="field">
                         <label htmlFor="application-detail-7">
                           Relationship to You <span className="req">*</span>
                         </label>
@@ -1505,10 +1401,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           <option>Teacher / Trainer</option>
                           <option>Other Professional</option>
                         </select>
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref1Employer" className="field">
                         <label htmlFor="application-detail-8">Employer / Organisation</label>
                         <input id="application-detail-8"
                           type="text"
@@ -1516,10 +1412,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef1Employer(e.target.value)}
                           placeholder="Where they work"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref1Phone" className="field">
                         <label htmlFor="application-detail-9">
                           Phone Number <span className="req">*</span>
                         </label>
@@ -1529,8 +1425,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           countryCode={ref1Contact}
                           onCodeChange={setRef1Contact}
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="ref1Email" className="field">
                         <label htmlFor="application-detail-10">
                           Email Address <span className="optional-tag">Optional</span>
                         </label>
@@ -1540,14 +1436,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef1Email(e.target.value)}
                           placeholder="ref@email.com"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
                   <div className="reference-block">
                     <h4>Reference 2</h4>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref2Name" className="field">
                         <label htmlFor="application-detail-11">
                           Full Name <span className="req">*</span>
                         </label>
@@ -1557,8 +1453,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef2Name(e.target.value)}
                           placeholder="e.g. James Odhiambo"
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="ref2Relationship" className="field">
                         <label htmlFor="application-detail-12">
                           Relationship to You <span className="req">*</span>
                         </label>
@@ -1574,10 +1470,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           <option>Teacher / Trainer</option>
                           <option>Other Professional</option>
                         </select>
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref2Employer" className="field">
                         <label htmlFor="application-detail-13">Employer / Organisation</label>
                         <input id="application-detail-13"
                           type="text"
@@ -1585,10 +1481,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef2Employer(e.target.value)}
                           placeholder="Where they work"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                     <div className="field-row">
-                      <div className="field">
+                      <ValidatedField field="ref2Phone" className="field">
                         <label htmlFor="application-detail-14">
                           Phone Number <span className="req">*</span>
                         </label>
@@ -1598,8 +1494,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           countryCode={ref2Contact}
                           onCodeChange={setRef2Contact}
                         />
-                      </div>
-                      <div className="field">
+                      </ValidatedField>
+                      <ValidatedField field="ref2Email" className="field">
                         <label htmlFor="application-detail-15">
                           Email Address <span className="optional-tag">Optional</span>
                         </label>
@@ -1609,7 +1505,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           onChange={(e) => setRef2Email(e.target.value)}
                           placeholder="ref@email.com"
                         />
-                      </div>
+                      </ValidatedField>
                     </div>
                   </div>
 
@@ -1629,7 +1525,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </p>
                   </div>
 
-                  <div className="form-card">
+                  <ValidatedField field="availableDays" className="form-card">
                     <h3>
                       Available Days <span className="req">*</span>
                     </h3>
@@ -1651,14 +1547,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         />
                       ))}
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="workingHours" className="form-card">
                     <WorkingHoursFields id="application-hours" value={{ anytime: draft.workingHoursAnytime, earliest: earliestStart, latest: latestEnd }}
                       onChange={hours => patchDraft({ workingHoursAnytime: hours.anytime, earliestStart: hours.earliest, latestEnd: hours.latest })}/>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="willingToTravel" className="form-card">
                     <h3>
                       Travel Willingness <span className="req">*</span>
                     </h3>
@@ -1679,9 +1575,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         onClick={() => setWillingTravel('international')}
                       />
                     </div>
-                  </div>
+                  </ValidatedField>
 
-                  <div className="form-card">
+                  <ValidatedField field="preferredLocations" className="form-card">
                     <h3>Preferred Locations</h3>
                     <p
                       style={{
@@ -1702,11 +1598,11 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         />
                       ))}
                     </div>
-                  </div>
+                  </ValidatedField>
 
                   <div className="form-card">
                     <h3>Additional Comfort Levels</h3>
-                    <div style={{ marginBottom: '16px' }}>
+                    <ValidatedField className="" field="comfortablePets" style={{ marginBottom: '16px' }}>
                       <p
                         style={{
                           fontSize: '0.85rem',
@@ -1738,8 +1634,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           </div>
                         ))}
                       </div>
-                    </div>
-                    <div>
+                    </ValidatedField>
+                    <ValidatedField className="" field="comfortableMultiple">
                       <p
                         style={{
                           fontSize: '0.85rem',
@@ -1771,12 +1667,12 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </ValidatedField>
                   </div>
 
                   <div className="btn-row">
                     <button className="btn-ghost" onClick={() => goStep(1)}>← Back</button>
-                    <button className="btn-primary" onClick={() => goStep(3)}>Continue →</button>
+                    <button className="btn-primary" onClick={() => goStep(3,true)}>Continue →</button>
                   </div>
                 </div>
               )}
@@ -1938,7 +1834,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   {/* CONSENTS */}
                   <div className="form-card" style={{ marginTop: '24px' }}>
                     <h3>Declarations & Consent</h3>
-                    <label
+                    <ValidatedField field="consentBackground" className=""><label
                       className={`consent-item${consent1 ? ' checked' : ''}`}
                     >
                       <input className={styles.checkNative} type="checkbox" checked={consent1} onChange={event => setConsent1(event.target.checked)} />
@@ -1950,8 +1846,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         verification of my police clearance certificate and contacting my
                         references. <span className="req">*</span>
                       </span>
-                    </label>
-                    <label
+                    </label></ValidatedField>
+                    <ValidatedField field="consentTerms" className=""><label
                       className={`consent-item${consent2 ? ' checked' : ''}`}
                     >
                       <input className={styles.checkNative} type="checkbox" checked={consent2} onChange={event => setConsent2(event.target.checked)} />
@@ -1970,8 +1866,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         , including the use of my data for matching me with families.{' '}
                         <span className="req">*</span>
                       </span>
-                    </label>
-                    <label
+                    </label></ValidatedField>
+                    <ValidatedField field="consentAccuracy" className=""><label
                       className={`consent-item${consent3 ? ' checked' : ''}`}
                     >
                       <input className={styles.checkNative} type="checkbox" checked={consent3} onChange={event => setConsent3(event.target.checked)} />
@@ -1984,7 +1880,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                         that providing false information may result in immediate
                         disqualification. <span className="req">*</span>
                       </span>
-                    </label>
+                    </label></ValidatedField>
                   </div>
 
                   <div className="btn-row">
@@ -2018,7 +1914,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   </div>
                 </div>
               )}
-            </div>
+            </div></ApplicationValidationContext.Provider>
           </div>
         </div>
       </main>

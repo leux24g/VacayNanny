@@ -27,7 +27,7 @@ test('nanny signup without accepted onboarding creates no Auth account and sends
  assert.equal((await db.rpc('otp_email_user',{p_email:address})).data,null);assert.equal(smtp.messages.length,0)
 })
 test('complete application acceptance is atomic, immutable on replay, and private to server code',async()=>{
- const body={...completeApplication,fullName:'Agreement Test Nanny',agreementSignerName:'Agreement Test Nanny',email:address}
+ const body={...completeApplication,fullName:'Agreement Test Nanny',email:address}
  const row={id:appId,submission_key:randomUUID(),full_name:body.fullName,email:address,date_of_birth:body.dateOfBirth,national_id_number:body.nationalIdNumber,phone:body.phone,languages:body.languages,age_groups:body.ageGroups,services:body.services,certifications:[],available_days:body.availableDays,preferred_locations:[],estimated_tier:'bronze',consent_background:true,consent_terms:true,consent_accuracy:true}
  const docs=['photo','id_front','id_back','selfie'].map(kind=>({kind,storage_path:`local-tests/${appId}/${kind}.jpg`}))
  const refs=[{full_name:'Reference One',sort_order:1},{full_name:'Reference Two',sort_order:2}]
@@ -54,7 +54,7 @@ test('email verification precedes Auth account creation and only accepted applic
 })
 test('supplemental documents reset vetting, create review work atomically and cannot change a decided application',async()=>{
  const actor=users[0];assert.ok(actor)
- assert.ifError((await db.rpc('accept_nanny_agreement',{p_application:appId,p_actor:actor,p_acceptance:applicationAcceptance({...completeApplication,fullName:'Agreement Test Nanny',agreementSignerName:'Agreement Test Nanny',email:address})})).error)
+ assert.ifError((await db.rpc('accept_nanny_agreement',{p_application:appId,p_actor:actor,p_acceptance:applicationAcceptance({...completeApplication,fullName:'Agreement Test Nanny',email:address})})).error)
  const document={kind:'certificate',storage_path:`nanny-documents/${appId}/supplemental/${randomUUID()}`,file_name:'training.pdf',mime_type:'application/pdf'}
  assert.ifError((await db.from('nanny_applications').update({vetting_checks:{qualifications:true}}).eq('id',appId)).error)
  assert.ok((await db.rpc('add_nanny_document',{p_application:appId,p_actor:randomUUID(),p_document:document})).error)
@@ -77,7 +77,7 @@ test('existing nanny onboarding links one existing account and profile, requires
   const linked=await db.rpc('begin_existing_onboarding',{p_nanny:nannyId,p_actor:operator,p_email:identity.email});assert.ifError(linked.error);application=linked.data
   assert.equal((await db.rpc('begin_existing_onboarding',{p_nanny:nannyId,p_actor:operator,p_email:identity.email})).data,application)
   assert.equal((await db.from('nannies').select('application_id').eq('id',nannyId).single()).data!.application_id,application)
-  const body={...completeApplication,fullName:'Existing Test Nanny',agreementSignerName:'Existing Test Nanny',email:identity.email},row={working_hours_anytime:true,earliest_start:'08:00',latest_end:'17:00',full_name:body.fullName,email:identity.email,national_id_number:body.nationalIdNumber,phone:body.phone,date_of_birth:body.dateOfBirth,consent_background:true,consent_terms:true,consent_accuracy:true,submission_key:randomUUID(),agreement_acceptance:applicationAcceptance(body)},refs=[{full_name:'Reference One',sort_order:1},{full_name:'Reference Two',sort_order:2}],docs=['photo','id_front','id_back','selfie'].map(kind=>({kind,storage_path:`nanny-documents/${application}/synthetic-${kind}.jpg`}))
+  const body={...completeApplication,fullName:'Existing Test Nanny',email:identity.email},row={working_hours_anytime:true,earliest_start:'08:00',latest_end:'17:00',full_name:body.fullName,email:identity.email,national_id_number:body.nationalIdNumber,phone:body.phone,date_of_birth:body.dateOfBirth,consent_background:true,consent_terms:true,consent_accuracy:true,submission_key:randomUUID(),agreement_acceptance:applicationAcceptance(body)},refs=[{full_name:'Reference One',sort_order:1},{full_name:'Reference Two',sort_order:2}],docs=['photo','id_front','id_back','selfie'].map(kind=>({kind,storage_path:`nanny-documents/${application}/synthetic-${kind}.jpg`}))
   assert.ok((await db.rpc('complete_existing_application',{p_id:application,p_actor:operator,p_row:row,p_references:refs,p_documents:docs})).error,'Administrator cannot accept on the nanny’s behalf.')
   assert.ok((await db.rpc('complete_existing_application',{p_id:application,p_actor:identity.id,p_row:{...row,agreement_acceptance:null},p_references:refs,p_documents:docs})).error)
   assert.ifError((await db.rpc('complete_existing_application',{p_id:application,p_actor:identity.id,p_row:row,p_references:refs,p_documents:docs})).error)

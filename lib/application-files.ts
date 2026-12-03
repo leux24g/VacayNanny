@@ -97,7 +97,7 @@ export function collectApplicationFiles(form: FormData): Map<string, File> | { e
 
 export async function prepareApplicationFiles(
   files: Map<string, File>,
-): Promise<{ files: PreparedApplicationFile[] } | { error: string }> {
+): Promise<{ files: PreparedApplicationFile[] } | { error: string;field?:DocumentKind }> {
   if (files.size > 9) return { error: 'Too many files were uploaded.' }
   let total = 0
   const prepared: PreparedApplicationFile[] = []
@@ -106,15 +106,15 @@ export async function prepareApplicationFiles(
     if (!kind) return { error: 'Unexpected upload.' }
     const label = file.name || key
     if (file.size > APPLICATION_FILE_MAX_BYTES) {
-      return { error: `${label} must be 5 MB or smaller.` }
+      return { error: `${label} must be 5 MB or smaller.`,field:kind }
     }
     total += file.size
     if (total > APPLICATION_REQUEST_MAX_BYTES) return { error: 'Uploads are too large.' }
     const buffer = Buffer.from(await file.arrayBuffer())
     const sniffed = sniff(buffer)
-    if (!sniffed) return { error: `${label} must be a JPG, PNG, WebP, HEIC, or PDF file.` }
+    if (!sniffed) return { error: `${label} must be a JPG, PNG, WebP, HEIC, or PDF file.`,field:kind }
     if ((kind === 'photo' || kind === 'selfie') && sniffed === 'pdf') {
-      return { error: `${label} must be a JPG, PNG, WebP, or HEIC photo.` }
+      return { error: `${label} must be a JPG, PNG, WebP, or HEIC photo.`,field:kind }
     }
     prepared.push({
       kind,

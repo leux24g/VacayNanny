@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import {existingApplication} from '@/lib/existing-onboarding'
 import { randomUUID } from 'node:crypto'
 import { createServerClient } from '@/lib/supabase/service'
-import { validateApplication } from '@/lib/application-validation'
+import {applicationIssues} from '@/lib/application-validation'
+import {applicationIssue,APPLICATION_FIELDS,type ApplicationField} from '@/lib/application-issues'
 import { APPLICATION_FILE_MAX_BYTES } from '@/lib/application-files'
 import { sealWorkflow } from '@/lib/workflow-secrets'
 import { enqueueJob } from '@/lib/workflow-jobs'
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
       files.length > 9 ||
       files.some(
         (f) =>
-          !kinds.has(f.key) ||
+          !f || typeof f!=='object' || !kinds.has(f.key) ||
           typeof f.name !== 'string' ||
           f.name.length > 120 ||
           !Number.isInteger(f.size) ||
@@ -46,16 +47,17 @@ export async function POST(request: NextRequest) {
       ) ||
       new Set(files.map((f) => f.key)).size !== files.length
     )
-      return NextResponse.json(
-        { error: 'Choose valid files of up to 5 MB each.' },
-        { status: 400 },
-      )
-    const errors = validateApplication(
+      {const invalid=Array.isArray(files)?files.find(f=>f&&typeof f==='object'&&kinds.has(f.key)&&(typeof f.name!=='string'||f.name.length>120||!Number.isInteger(f.size)||f.size<=0||f.size>APPLICATION_FILE_MAX_BYTES)):null
+       const field=invalid?.key?.startsWith('certificate')?'certificate':invalid?.key
+       const message=invalid?.size>APPLICATION_FILE_MAX_BYTES?'Each file must be 5 MB or smaller.':'Choose a valid file of up to 5 MB for this document.'
+       const issues=field&&Object.hasOwn(APPLICATION_FIELDS,field)?[applicationIssue(field as ApplicationField,message)]:[]
+       return NextResponse.json({error:issues.length?message:'Choose valid files of up to 5 MB each.',issues},{status:400})}
+
+    const issues = applicationIssues(
       payload,
       files.map((f) => (f.key.startsWith('certificate') ? 'certificate' : f.key)),
     )
-    if (errors.length)
-      return NextResponse.json({ error: errors[0], errors }, { status: 400 })
+    if(issues.length)return NextResponse.json({error:issues[0].message,errors:issues.map(issue=>issue.message),issues},{status:400})
     const db = createServerClient(),
       blocked = await limitRoute(request, db, 'apply_upload', {
         email: String(payload.email),

@@ -13,10 +13,10 @@ test('the published agreement PDF is the exact published version referenced by a
  assert.ok(migration.includes(NANNY_AGREEMENT_SHA256))
 })
 test('agreement acceptance rejects unchecked or string consent, stale versions, wrong legal name and incomplete payout details',()=>{
- assert.deepEqual(validateAgreement(completeApplication,completeApplication.fullName),[])
- for(const change of [{agreementAccepted:false},{agreementAccepted:'true'},{agreementVersion:'outdated'},{payoutMethod:'cash'},{payoutAccountName:''},{payoutAccountNumber:'1234'},{payoutMethod:'bank',payoutAccountNumber:'123456789',payoutBankName:''}])assert.ok(validateAgreement({...completeApplication,...change},completeApplication.fullName).length,JSON.stringify(change))
- assert.deepEqual(validateAgreement({...completeApplication,agreementSignerName:''},completeApplication.fullName),[])
- assert.deepEqual(validateAgreement({...completeApplication,payoutMethod:'bank',payoutBankName:'Test Bank',payoutAccountNumber:'00123456789'},completeApplication.fullName),[])
+ assert.deepEqual(validateAgreement(completeApplication),[])
+ for(const change of [{agreementAccepted:false},{agreementAccepted:'true'},{agreementVersion:'outdated'},{payoutMethod:'cash'},{payoutAccountName:''},{payoutAccountNumber:'1234'},{payoutMethod:'bank',payoutAccountNumber:'123456789',payoutBankName:''}])assert.ok(validateAgreement({...completeApplication,...change}).length,JSON.stringify(change))
+ assert.deepEqual(validateAgreement({...completeApplication,agreementSignerName:''}),[])
+ assert.deepEqual(validateAgreement({...completeApplication,payoutMethod:'bank',payoutBankName:'Test Bank',payoutAccountNumber:'00123456789'}),[])
 })
 test('a completion report requires bounded actual hours, a work summary and explicit accuracy confirmation',()=>{
  const report={hoursWorked:8.25,summary:'Completed agreed childcare and the family handover.',additionalServices:'',expenses:'',accuracy:true}

@@ -23,7 +23,6 @@ export const completeApplication = {
   ref2Phone: '712345680',
   agreementAccepted: true,
   agreementVersion: NANNY_AGREEMENT_VERSION,
-  agreementSignerName: 'Synthetic Applicant',
   payoutMethod: 'mpesa',
   payoutAccountName: 'Synthetic Applicant',
   payoutAccountNumber: '+254712345678',

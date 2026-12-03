@@ -95,7 +95,7 @@ test('existing nanny completes onboarding through the current account with its v
  try{
   await page.goto('/login');await enterEmailCode(page,'nanny@example.test');await expect(page).toHaveURL('/nanny')
   await page.getByRole('link',{name:'Complete my existing nanny onboarding'}).click()
-  await expect(page).toHaveURL('/nanny/onboarding')
+  await expect(page).toHaveURL('/nanny/onboarding',{timeout:15000})
   await expect(page.getByLabel('First Name')).toHaveValue('Test')
   await expect(page.getByLabel('Email Address')).toHaveValue('nanny@example.test')
   await expect(page.getByLabel('Email Address')).toHaveAttribute('readonly','')

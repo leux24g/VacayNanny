@@ -18,6 +18,12 @@ Choosing Nanny on signup opens the application and reuses any entered name/email
 
 Approval requires identity, police clearance, reference and qualification checks; routine interviews are not required. Publication requires approval, current consent and its generated copy, then an explicit activation action. Agreement acceptance alone does not publish a profile.
 
+## Application validation and identity
+
+The four application steps use the same field-and-step validation rules as the upload-preparation and submission APIs. Attempting Continue validates that step; submitting validates the complete application. Every affected control or selection group shows its own message and error styling. The summary links directly to each issue, marks affected steps and moves focus/scrolling to the first relevant control, including earlier steps. Corrected fields clear their own issues immediately, while unrelated errors remain visible. Server field errors use the same contract; technical submission failures preserve answers and selected documents.
+
+Acceptance uses the full name already captured in Personal Information. There is no separate typed-signature name requirement or field. Old signature/witness draft properties are ignored, and the submission payload contains only the current consent and payout fields. The backend derives accepted identity from the application and stores authoritative acceptance time and agreement version. Draft sections and files survive navigation, reloads and failed requests; successful submission clears sensitive draft fields and files while retaining the name/email for account verification.
+
 ## Nanny payout ledger
 
 New bookings and new specialist quotes snapshot `2026-12-03-flat-22`: **22% platform commission and 78% nanny allocation**, across Bronze, Silver and Gold. The calculation covers the entire applicable value: base care, additional hours/days, overnight care, specialist supplements and agreed paid add-ons. There is no separate KES 60 fee or provider-fee deduction from the nanny's allocation. Shared bookings distribute the gross and total commission by assignment slot, reconciling every cent.

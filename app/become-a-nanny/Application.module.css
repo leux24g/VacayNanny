@@ -64,3 +64,8 @@
   .mobileProgress select:focus-visible { outline: 2px solid #476b54; outline-offset: 3px; }
 }
 .form :global(.consent-item):has(.checkNative:focus-visible) { outline:2px solid #476b54; outline-offset:3px; }
+.progress .stepHasError button {color:#a12d24;}
+.progress .stepHasError button>span:first-child {background:#fff0eb;border-color:#b4372c;color:#a12d24;}
+.stepIssueCount {display:block;font-size:.65rem;line-height:1.5;color:#a12d24;margin-top:4px;font-weight:700;}
+
+.removeUpload {position:relative;z-index:2;display:block;margin:12px auto 0;padding:8px 12px;border:1px solid #9b4b40;border-radius:6px;color:#8b3026;background:#fffaf6;font:inherit;font-size:.78rem;cursor:pointer;min-height:40px;}

@@ -1,3 +1,4 @@
+import {applicationIssue,type ApplicationIssue} from './application-issues'
 import agreementDocument from './nanny-agreement-current.json'
 export const NANNY_AGREEMENT_CONSENT=agreementDocument.consent
 export const NANNY_AGREEMENT_VERSION = '2026-12-03-consent-22-formatted'
@@ -7,7 +8,6 @@ export const NANNY_AGREEMENT_PDF = '/documents/vacaynanny-nanny-agreement-2026-1
 export type AgreementFields = {
   agreementAccepted: boolean
   agreementVersion: string
-  agreementSignerName: string
   payoutMethod: string
   payoutAccountName: string
   payoutAccountNumber: string
@@ -16,25 +16,22 @@ export type AgreementFields = {
 
 export const EMPTY_AGREEMENT: AgreementFields = {
   agreementAccepted: false, agreementVersion: NANNY_AGREEMENT_VERSION,
-  agreementSignerName: '', payoutMethod: '', payoutAccountName: '',
+  payoutMethod: '', payoutAccountName: '',
   payoutAccountNumber: '', payoutBankName: '',
 }
 
-export function validateAgreement(body: Record<string, unknown>, legalName: string): string[] {
-  const errors: string[] = []
-  const text = (key: string) => typeof body[key] === 'string' ? String(body[key]).trim() : ''
-  if (body.agreementAccepted !== true) errors.push('Read the nanny agreement and tick that you have read, understood and accepted it.')
-  if (body.agreementVersion !== NANNY_AGREEMENT_VERSION) errors.push('Review the current nanny agreement before continuing.')
-  if (legalName.trim().length < 2 || legalName.trim().length > 120)
-    errors.push('Complete your full legal name in the application before accepting the agreement.')
-  if (!['mpesa', 'bank'].includes(text('payoutMethod'))) errors.push('Choose M-Pesa or a bank account for payouts.')
-  if (text('payoutAccountName').length < 2 || text('payoutAccountName').length > 120) errors.push('Enter the payout account holder’s name.')
-  const number = text('payoutAccountNumber').replace(/[\s-]/g, '')
-  if (text('payoutMethod') === 'mpesa' ? !/^(?:\+?254|0)?[17]\d{8}$/.test(number) : !/^[a-zA-Z0-9]{5,34}$/.test(number))
-    errors.push(text('payoutMethod') === 'mpesa' ? 'Enter a valid Kenyan M-Pesa number.' : 'Enter a valid bank account number (5–34 letters or digits).')
-  if (text('payoutMethod') === 'bank' && (text('payoutBankName').length < 2 || text('payoutBankName').length > 100)) errors.push('Enter the bank name.')
-  return errors
+export function agreementIssues(body:Record<string,unknown>):ApplicationIssue[]{
+ const errors:ApplicationIssue[]=[],text=(key:string)=>typeof body[key]==='string'?String(body[key]).trim():''
+ if(body.agreementAccepted!==true)errors.push(applicationIssue('agreementAccepted','Read the nanny agreement and tick that you have read, understood and accepted it.'))
+ else if(body.agreementVersion!==NANNY_AGREEMENT_VERSION)errors.push(applicationIssue('agreementAccepted','The agreement has been updated. Refresh this page to review the current version; your draft answers will be retained.'))
+ if(!['mpesa','bank'].includes(text('payoutMethod')))errors.push(applicationIssue('payoutMethod','Choose M-Pesa or a bank account for payouts.'))
+ if(text('payoutAccountName').length<2||text('payoutAccountName').length>120)errors.push(applicationIssue('payoutAccountName','Enter the payout account holder’s name (2–120 characters).'))
+ const number=text('payoutAccountNumber').replace(/[\s-]/g,'')
+ if(text('payoutMethod')==='mpesa'?!/^(?:\+?254|0)?[17]\d{8}$/.test(number):text('payoutMethod')==='bank'?!/^[a-zA-Z0-9]{5,34}$/.test(number):false)errors.push(applicationIssue('payoutAccountNumber',text('payoutMethod')==='mpesa'?'Enter a valid Kenyan M-Pesa number.':'Enter a valid bank account number (5–34 letters or digits).'))
+ if(text('payoutMethod')==='bank'&&(text('payoutBankName').length<2||text('payoutBankName').length>100))errors.push(applicationIssue('payoutBankName','Enter the bank name (2–100 characters).'))
+ return errors
 }
+export function validateAgreement(body:Record<string,unknown>):string[]{return agreementIssues(body).map(issue=>issue.message)}
 
 export const TIER_COMMISSION = {
   bronze: { commission: '22%', payout: '78%' },

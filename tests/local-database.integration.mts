@@ -472,7 +472,14 @@ test('real application routes save specialist enquiries, waitlist entries and se
     assert.equal((await admin.from('workflow_jobs').select('id').eq('dedupe_key',`care-received:${specialistId}`)).data!.length,1)
     const invalidDates=await sendSpecialist({...specialist,requestKey:randomUUID(),checkOut:specialist.checkIn});assert.equal(invalidDates.status,400)
     const bytes = Buffer.from([255, 216, 255, 224, 0, 16, 0, 0])
-    const payload = { ...completeApplication, email, submissionKey: randomUUID() }
+    const payload = { ...completeApplication, fullName:'Caroline Wanjiku Maina',firstName:'Caroline',lastName:'Wanjiku Maina',email,submissionKey:randomUUID(),agreementSignerName:'Obsolete value must be ignored',acceptedAt:'2000-01-01T00:00:00Z' }
+    const invalidPayload=await fetch(`${base}/api/apply/uploads`,{method:'POST',headers,body:JSON.stringify({payload:{...payload,email:'invalid',ref1Phone:'123',agreementAccepted:false},files:['photo','id_front','id_back','selfie'].map(key=>({key,name:`${key}.jpg`,size:bytes.length}))})})
+    assert.equal(invalidPayload.status,400)
+    const invalidBody=await invalidPayload.json()
+    for(const [field,step] of [['email',0],['ref1Phone',2],['agreementAccepted',3]] as const)assert.equal(invalidBody.issues.find((issue:{field:string;step:number})=>issue.field===field)?.step,step)
+    const wrongPhoto=new FormData();wrongPhoto.append('payload',JSON.stringify(payload));wrongPhoto.append('photo',new Blob([Buffer.from('%PDF-1.4 test')],{type:'application/pdf'}),'wrong-photo.pdf')
+    const rejectedPhoto=await fetch(`${base}/api/apply`,{method:'POST',headers:{'x-nf-client-connection-ip':headers['x-nf-client-connection-ip']},body:wrongPhoto})
+    assert.equal(rejectedPhoto.status,400);assert.equal((await rejectedPhoto.json()).issues[0].field,'photo')
     const prepared = await fetch(`${base}/api/apply/uploads`, {
       method: 'POST',
       headers,
@@ -501,8 +508,8 @@ test('real application routes save specialist enquiries, waitlist entries and se
     })
     assert.equal(finalized.status, 200)
     submittedApplication = (await finalized.json()).id
-    const acceptedCopy=await admin.from('nanny_agreement_records').select('id,document_path,accepted_at,pdf_sha256').eq('application_id',submittedApplication!).single()
-    assert.ifError(acceptedCopy.error);assert.ok(acceptedCopy.data!.document_path,'Submitting the real application route generates the accepted copy automatically.')
+    const acceptedCopy=await admin.from('nanny_agreement_records').select('id,document_path,accepted_at,pdf_sha256,signer_name,version').eq('application_id',submittedApplication!).single()
+    assert.ifError(acceptedCopy.error);assert.ok(acceptedCopy.data!.document_path,'Submitting the real application route generates the accepted copy automatically.');assert.equal(acceptedCopy.data!.signer_name,'Caroline Wanjiku Maina');assert.ok(Date.parse(acceptedCopy.data!.accepted_at)>Date.parse('2026-01-01'),'Acceptance time is authoritative, not client supplied.');assert.equal(acceptedCopy.data!.version,completeApplication.agreementVersion)
     const acceptedFile=await admin.storage.from('nanny-documents').download(acceptedCopy.data!.document_path);assert.ifError(acceptedFile.error)
     uploadedEntries.push({bucket:'nanny-documents',path:acceptedCopy.data!.document_path})
     const savedDocuments = await admin
