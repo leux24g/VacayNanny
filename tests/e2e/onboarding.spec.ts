@@ -31,11 +31,9 @@ test('application answers, visited sections, agreement details and files survive
   await page.getByRole('button', { name: /References & availability/ }).click()
   await page.locator('#application-detail-6').fill('Saved Reference')
   await page.getByRole('button', { name: /Review & agreement/ }).click()
-  await page.getByLabel('Full legal name to confirm acceptance').fill('Draft Applicant')
   await page.getByLabel('Payout method', { exact: true }).selectOption('mpesa')
   await page.getByLabel('Payout account holder name').fill('Draft Applicant')
   await page.getByLabel('M-Pesa number').fill('0712345678')
-  await page.getByText('Read the full agreement', { exact: true }).click()
   await expect(page.getByLabel('Full nanny agreement')).toBeVisible()
   await page.goto('/nanny-agreement')
   await page.getByRole('link', { name: 'Return to your application' }).click()
@@ -50,7 +48,6 @@ test('application answers, visited sections, agreement details and files survive
   await page.getByRole('button', { name: /References & availability/ }).click()
   await expect(page.locator('#application-detail-6')).toHaveValue('Saved Reference')
   await page.getByRole('button', { name: /Review & agreement/ }).click()
-  await expect(page.getByLabel('Full legal name to confirm acceptance')).toHaveValue('Draft Applicant')
 })
 
 test('light fields remain readable in dark mode and browser autofill', async ({ page }) => {
@@ -75,36 +72,29 @@ test('light fields remain readable in dark mode and browser autofill', async ({ 
   }
 })
 
-test('online agreement signatures retain a failed submission and submit without a file picker', async ({ page }, info) => {
-  await page.setViewportSize({ width: 320, height: 740 })
-  await page.request.get('http://127.0.0.1:4748/__online-agreement-fixture?enabled=1')
-  try {
-    await page.goto('/login')
-    await enterEmailCode(page, 'nanny@example.test')
-    const form = page.locator('form.online-signature')
-    await expect(form).toBeVisible()
-    await expect(form.locator('input[type=file]')).toHaveCount(0)
-    await form.getByLabel('Type your full legal name to sign', { exact: true }).fill('Test Nanny')
-    await form.getByLabel('Witness full name', { exact: true }).fill('Independent Witness')
-    await form.getByLabel('Witness: type your full name to sign', { exact: true }).fill('Independent Witness')
-    await form.getByRole('checkbox', { name: /I have read and accept/ }).check()
-    await form.getByRole('checkbox', { name: /Witness: I personally witnessed/ }).check()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await form.screenshot({ path: info.outputPath('online-agreement-mobile.png') })
-    let attempts = 0
-    await page.route('**/api/nanny/agreement/signed', route => {
-      const body = route.request().postDataJSON()
-      expect(body.signerName).toBe('Test Nanny')
-      expect(body.witnessConsent).toBe(true)
-      return route.fulfill(++attempts === 1 ? { status: 503, json: { error: 'Temporary issue: retry your signature.' } } : { json: { success: true } })
-    })
-    await form.getByRole('button', { name: 'Sign and submit agreement' }).click()
-    await expect(form.getByRole('alert')).toContainText('Temporary issue')
-    await page.reload()
-    await expect(form.getByLabel('Witness full name', { exact: true })).toHaveValue('Independent Witness')
-    await form.getByRole('button', { name: 'Sign and submit agreement' }).click()
-    await expect(form.getByRole('status').filter({ hasText: 'signed online and submitted' })).toBeVisible()
-  } finally {
-    await page.request.get('http://127.0.0.1:4748/__online-agreement-fixture?enabled=0')
-  }
+test('online agreement renewal uses mandatory consent and retains payout details after a failed submission', async ({page},info)=>{
+ await page.setViewportSize({width:320,height:740})
+ await page.request.get('http://127.0.0.1:4748/__online-agreement-fixture?enabled=1')
+ try {
+  await page.goto('/login');await enterEmailCode(page,'nanny@example.test')
+  const form=page.locator('form').filter({has:page.getByRole('button',{name:'Record my agreement acceptance'})})
+  await expect(form).toBeVisible();await expect(form.locator('input[type=file]')).toHaveCount(0)
+  await expect(page.getByLabel('Witness full name',{exact:true})).toHaveCount(0)
+  await expect(form.getByLabel('Full nanny agreement')).toBeVisible()
+  await expect(form).toContainText('22%');await expect(form).toContainText('24 hours')
+  await form.getByLabel('Payout method',{exact:true}).selectOption('mpesa')
+  await form.getByLabel('Payout account holder name').fill('Test Nanny')
+  await form.getByLabel('M-Pesa number').fill('0712345678')
+  let attempts=0
+  await page.route('**/api/nanny/agreement',route=>{if(route.request().method()!=='POST')return route.continue();const body=route.request().postDataJSON();expect(body.agreementAccepted).toBe(true);return route.fulfill(++attempts===1?{status:503,json:{error:'Temporary issue: retry your consent.'}}:{json:{success:true}})})
+  await form.getByRole('button',{name:'Record my agreement acceptance'}).click();expect(attempts).toBe(0)
+  await form.getByRole('checkbox',{name:/I have read, understood and agree/}).check()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await form.screenshot({path:info.outputPath('consent-agreement-mobile.png')})
+  await form.getByRole('button',{name:'Record my agreement acceptance'}).click()
+  await expect(page.getByRole('alert').filter({hasText:'Temporary issue'})).toContainText('Temporary issue')
+  await page.reload();await expect(form.getByLabel('M-Pesa number')).toHaveValue('0712345678')
+  await form.getByRole('button',{name:'Record my agreement acceptance'}).click()
+  await expect(page.getByRole('status').filter({hasText:'Your acceptance is recorded.'})).toBeVisible()
+ } finally {await page.request.get('http://127.0.0.1:4748/__online-agreement-fixture?enabled=0')}
 })

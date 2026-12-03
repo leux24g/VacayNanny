@@ -106,6 +106,9 @@ export type Review = {
 }
 
 export type Booking = {
+  commission_bps?:number|null
+  commercial_terms_version?:string|null
+  my_slot?:number
   version?: number
   match_expires_at?: string | null
   booking_assignments?: BookingAssignment[]

@@ -79,30 +79,6 @@ export default function AdminApplicationReview({
   const [feedback,setFeedback]=useState(application.review_feedback || '')
   const [interviewReason,setInterviewReason]=useState(application.interview_reason || '')
   const [preview, setPreview] = useState<NannyDocument | null>(null)
-  async function saveAgreement(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setBusy('agreement')
-    setError('')
-    setSuccess('')
-    try {
-      const res = await clientFetch(`/api/admin/applications/${application.id}/agreement`, {
-        method: 'POST',
-        body: new FormData(event.currentTarget),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        setError(json.error || 'Could not record agreement.')
-        return
-      }
-      setSuccess(json.message || 'Signed agreement saved.');
-      router.refresh()
-    } catch {
-      setError('Could not reach the server. Please try again.')
-    } finally {
-      setBusy(null)
-    }
-  }
-
   async function patch(body: Record<string, unknown>, busyKey: string) {
     setBusy(busyKey)
     setError('')
@@ -137,7 +113,7 @@ export default function AdminApplicationReview({
   return (
     <div className="profile-layout">
       <div>
-        {application.legacy_nanny_id&&<div className="ops-note"><p>This record belongs to an existing nanny profile. {application.legacy_completed_at?'The nanny has submitted their required details and agreement acceptance. Complete the normal verification and signed-document review.':'The nanny still needs to complete their legal details, references, documents and agreement acceptance in their portal.'}</p><p>Review and update the existing profile; no second account is needed.</p></div>}
+        {application.legacy_nanny_id&&<div className="ops-note"><p>This record belongs to an existing nanny profile. {application.legacy_completed_at?'The nanny has submitted their required details and agreement acceptance. Complete the normal verification and review the accepted agreement.':'The nanny still needs to complete their legal details, references, documents and agreement acceptance in their portal.'}</p><p>Review and update the existing profile; no second account is needed.</p></div>}
         {success && <p role="status" className="info-note">{success}</p>}
         {error && (
           <p role="alert" className="field-error-msg" style={{ marginBottom: 16 }}>
@@ -318,7 +294,7 @@ export default function AdminApplicationReview({
       </div>
 
       <aside>
-        <AdminAgreementEvidence acceptance={acceptance} applicationId={application.id} />
+        <AdminAgreementEvidence isOwner={isOwner} acceptance={acceptance} applicationId={application.id} />
         <div className="form-card">
           <h3>Decision</h3>
           <div className="review-row">
@@ -388,67 +364,7 @@ export default function AdminApplicationReview({
             Save verification checks
           </button>
         </div>
-        <div className="form-card">
-          <h3>Signed agreement & activation</h3>
-          <p className="ops-note">
-            Approval emails link to online signing. A profile stays unpublished until the
-            signed copy has been received and reviewed.
-          </p>
-          {application.agreement_reviewed_at ? (
-            <>
-              <p className="account-saved">
-                Signed agreement reviewed on{' '}
-                {formatNairobiInterview(application.agreement_reviewed_at)} EAT.
-              </p>
-              {isOwner && <a
-                className="btn-ghost"
-                href={`/api/admin/applications/${application.id}/agreement`}
-              >
-                Download signed agreement
-              </a>}
-              <button
-                type="button"
-                className="btn-coral"
-                disabled={Boolean(busy) || application.status !== 'approved' || !acceptance?.current}
-                onClick={() => patch({ publish: true }, 'publish')}
-              >
-                {busy === 'publish' ? 'Activating…' : 'Activate nanny profile'}
-              </button>
-            </>
-          ) : (
-            <form onSubmit={saveAgreement} className="agreement-form">
-              {application.agreement_submitted_name && <p>Uploaded: {application.agreement_submitted_name}</p>}
-              {!isOwner && <p>The owner reviews agreement signatures and confidential payout details after approval. You can upload the signed PDF now.</p>}
-              {isOwner && application.agreement_submitted_path && <><a className="btn-ghost" href={`/api/admin/applications/${application.id}/agreement?submitted=true`} target="_blank" rel="noopener noreferrer">Open nanny-submitted signed PDF</a><label className="force-assign"><input type="checkbox" name="useSubmitted" value="true" defaultChecked />Use the nanny-submitted copy for this review</label></>}
-              <label>
-                Signed agreement (PDF, up to 4 MB)
-                <input
-                  type="file"
-                  name="agreement"
-                  accept="application/pdf"
-                  required={!application.agreement_submitted_path}
-                  disabled={application.status === 'rejected'}
-                />
-              </label>
-              <label className="force-assign">
-                <input
-                  type="checkbox"
-                  name="reviewed"
-                  value="true"
-                  disabled={!isOwner || application.status !== 'approved'}
-                />
-                I have reviewed the required details, approved tier, nanny signature and witness details and signature in this PDF.
-              </label>
-              <button
-                className="btn-coral"
-                type="submit"
-                disabled={Boolean(busy) || application.status === 'rejected'}
-              >
-                {busy === 'agreement' ? 'Saving…' : 'Save signed PDF / review'}
-              </button>
-            </form>
-          )}
-        </div>
+        <div className="form-card"><h3>Agreement &amp; activation</h3><p>The nanny accepts the full agreement using the mandatory checkbox during submission. Their dated copy is generated and stored automatically.</p><p>{acceptance?.current ? acceptance.document_path ? 'Current accepted copy is stored securely.' : 'Accepted copy is generating. Refresh shortly.' : 'The nanny needs to review and accept the updated agreement in their portal.'}</p><button type="button" className="btn-coral" disabled={Boolean(busy) || application.status !== 'approved' || !acceptance?.current || !acceptance.document_path} onClick={() => patch({ publish: true }, 'publish')}>{busy === 'publish' ? 'Activating…' : 'Activate nanny profile'}</button></div>
         <details className="form-card padded-disclosure" open={Boolean(application.interview_at)}>
           <summary>Exceptional interview only</summary><p>Routine interviews are not required for any tier. Record the material concern before arranging a clarification.</p><label className="field">Reason an exceptional interview is needed<textarea value={interviewReason} maxLength={2000} onChange={e=>setInterviewReason(e.target.value)}/></label>
           {application.interview_at && (

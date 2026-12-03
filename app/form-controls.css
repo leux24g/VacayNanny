@@ -65,5 +65,3 @@ body textarea:focus-visible, body input:focus-visible {outline-color:#476b54;}
 .agreement-inline-text pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.85rem; line-height:1.7; }
 .signup-details { overflow-wrap:anywhere; }
 .auth-card input { color-scheme:light; color:#17324d; caret-color:#17324d; }
-.online-signature { display:grid; gap:18px; }
-.online-signature .signature-preview { font:italic 1.4rem Georgia,serif; color:#17324d; overflow-wrap:anywhere; padding:12px; border-bottom:1px solid #7c8c99; }

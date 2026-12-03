@@ -91,7 +91,7 @@ export function settlementMessage(record: PaystackSettlement, ownerId: string, e
   return { to: email, ownerRecipientId: ownerId, subject: `VacayNanny: Paystack payout ${record.id} ${status}`, text, html: text.split('\n\n').map(line => `<p>${line}</p>`).join('') }
 }
 
-async function verifiedOwners(db: SupabaseClient) {
+export async function verifiedOwners(db: SupabaseClient) {
   const staff = await db.from('staff_access').select('user_id').eq('is_owner', true).eq('is_active', true)
   if (staff.error) throw new Error('Settlement recipients could not be checked.')
   const recipients: { id: string; email: string }[] = []

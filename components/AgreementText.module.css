@@ -1,0 +1,8 @@
+.document { color:var(--deep); line-height:1.8; overflow-wrap:anywhere; }
+.header { padding:22px; border:1px solid #cdd6c7; border-radius:12px; background:#edf1e7; margin-bottom:24px; }
+.document .header h3 { font:500 clamp(1.25rem,3vw,1.65rem)/1.3 var(--font-playfair),Georgia,serif; color:var(--deep); text-transform:none; letter-spacing:0; border:0; padding:0; margin:8px 0 12px; }
+.version { font-size:.75rem; color:#476b54; margin:0; }
+.section { margin:28px 0; }
+.document .section h4 { font:600 1rem/1.5 var(--font-dm-sans),Arial,sans-serif; color:var(--deep); margin:0 0 14px; }
+.section p { margin:0 0 14px; font-size:.9rem; white-space:normal; }
+.bullet { padding-inline-start:14px; border-inline-start:2px solid #d0dbc9; }

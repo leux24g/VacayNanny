@@ -8,5 +8,8 @@ export function testAcceptance(fullName:string) {
 }
 export async function recordTestAcceptance(db:SupabaseClient,id:string,fullName:string) {
   const acceptance=testAcceptance(fullName)
-  assert.ifError((await db.from('nanny_agreement_acceptances').insert({application_id:id,...acceptance})).error)
+  const saved=await db.rpc('record_checkbox_agreement',{p_application:id,p_actor:null,p_acceptance:acceptance});assert.ifError(saved.error)
+  // Synthetic stored-copy pointer for publication gate tests. PDF bytes are tested separately.
+  const current=await db.from('nanny_agreement_records').select('document_path').eq('id',saved.data).single();assert.ifError(current.error)
+  if(!current.data?.document_path)assert.ifError((await db.from('nanny_agreement_records').update({document_path:`${id}/agreements/accepted/${saved.data}/fixture.pdf`,pdf_sha256:'0'.repeat(64),generated_at:new Date().toISOString()}).eq('id',saved.data)).error)
 }

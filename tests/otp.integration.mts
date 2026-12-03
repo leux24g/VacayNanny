@@ -128,10 +128,10 @@ test('application receipt and approval with the private agreement PDF deliver th
   const received = smtp.messages.filter((mail) => mail.to === address)
   assert.equal(received.length, 2)
   assert.ok(received.some((mail) => /application has been received/.test(mail.raw)))
-  const approval = received.find((mail) => /Content-Type: application\/pdf/.test(mail.raw))
-  assert.ok(approval, 'Approval includes the agreement as a PDF attachment.')
+  const approval = received.find(mail=>/activation pending/.test(mail.raw))
+  assert.ok(approval, 'Approval directs the nanny to their recorded acceptance and activation status.')
   assert.match(approval.raw, /Reply-To: vacaynannybookings@gmail.com/)
-  assert.ok(approval.raw.replace(/\r?\n/g, '').includes(pdf.toString('base64')))
+  assert.ok(!/Content-Type: application\/pdf/.test(approval.raw),'Sensitive accepted copies are accessed through the authenticated portal.')
   assert.ok((await anon.storage.from('nanny-documents').download(path)).error)
 })
 test('signup sends a private expiring code, blocks an early resend without invalidating it, and establishes a real Auth session once', async () => {

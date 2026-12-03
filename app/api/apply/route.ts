@@ -19,6 +19,7 @@ import {
 import type { NannyTier } from '@/lib/types'
 import {existingApplication} from '@/lib/existing-onboarding'
 import { applicationAcceptance } from '@/lib/nanny-onboarding'
+import { storeAcceptedAgreement } from '@/lib/accepted-agreement'
 
 function estimateTier(body: Record<string, unknown>): NannyTier {
   const years = parseInt(String(body.experienceYears || '0'), 10) || 0
@@ -268,6 +269,10 @@ export async function POST(request: NextRequest) {
         )
       }
       committed = data?.id === applicationId
+      if (data?.agreementRecordId) {
+        try { await storeAcceptedAgreement(supabase, data.agreementRecordId) }
+        catch { /* A durable agreement_pdf job retries without resubmitting the application. */ }
+      }
       return NextResponse.json({ success: true, id: data.id, estimatedTier: estimated })
     } finally {
       if (!committed && !preserveFiles)

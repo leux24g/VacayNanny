@@ -382,6 +382,9 @@ async function main() {
   const photoObjects=new Map<string,{bytes:Buffer;type:string}>()
   tables.nanny_applications.push({...originalApplication,id:ownApplicationId,user_id:nannyUserId,email:'nanny@example.test',full_name:'Test Nanny',status:'approved',agreement_signed_path:`${ownApplicationId}/agreements/reviewed.pdf`,agreement_reviewed_at:created,agreement_reviewed_by:adminId})
   tables.nanny_agreement_acceptances=[{application_id:applicationId,version:NANNY_AGREEMENT_VERSION,document_sha256:NANNY_AGREEMENT_SHA256,signer_name:'Test Applicant',accepted_at:created,details:sealed({fullName:'Test Applicant',nationalIdNumber:'SYNTHETIC-ID-1234',email:originalApplication.email,phone:'+254700000000',payoutMethod:'mpesa',payoutAccountName:'Test Applicant',payoutAccountNumber:'+254712345678',payoutBankName:''})},{application_id:ownApplicationId,version:NANNY_AGREEMENT_VERSION,document_sha256:NANNY_AGREEMENT_SHA256,signer_name:'Test Nanny',accepted_at:created,details:sealed({fullName:'Test Nanny',nationalIdNumber:'SYNTHETIC-ID-1234',email:'nanny@example.test',phone:'+254700000000',payoutMethod:'mpesa',payoutAccountName:'Test Nanny',payoutAccountNumber:'+254712345678',payoutBankName:''})}]
+  tables.nanny_agreement_records=(tables.nanny_agreement_acceptances as Array<Record<string,unknown>>).map((row,i)=>({...row,id:i?'a0000000-0000-4000-8000-000000000002':'a0000000-0000-4000-8000-000000000001',document_path:`${row.application_id}/agreements/accepted/fixture.pdf`,pdf_sha256:createHash('sha256').update('%PDF-1.4\nSYNTHETIC LOCAL TEST DOCUMENT ONLY\n%%EOF').digest('hex'),generated_at:created}))
+  tables.nanny_payouts=[]
+  const originalAgreementRecords=[...tables.nanny_agreement_records]
   tables.nanny_documents=[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',application_id:ownApplicationId,kind:'id_front',storage_path:`nanny-documents/${ownApplicationId}/synthetic-id.pdf`,file_name:'synthetic-id.pdf',mime_type:'application/pdf'},{id:'ffffffff-ffff-4fff-8fff-ffffffffffff',application_id:applicationId,kind:'cogc',storage_path:`nanny-documents/${applicationId}/synthetic-police.pdf`,file_name:'synthetic-police.pdf',mime_type:'application/pdf'}]
   const paidBookingId='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
   tables.bookings.push({...booking,id:paidBookingId,destination:'Watamu',status:'completed',payment_status:'paid',paid_at:created,booking_assignments:[]})
@@ -551,7 +554,7 @@ async function main() {
       res.end('true')
       return
     }
-    if(!reviewMode && url.pathname==='/__online-agreement-fixture'){const a=(tables.nanny_applications as Array<Record<string,unknown>>).find(a=>a.id===ownApplicationId)!;a.agreement_reviewed_at=url.searchParams.get('enabled')==='1'?null:created;a.agreement_signed_path=url.searchParams.get('enabled')==='1'?null:`${ownApplicationId}/agreements/reviewed.pdf`;res.end('{}');return}
+    if(!reviewMode && url.pathname==='/__online-agreement-fixture'){tables.nanny_agreement_records=url.searchParams.get('enabled')==='1'?originalAgreementRecords.filter(row=>(row as Record<string,unknown>).application_id!==ownApplicationId):[...originalAgreementRecords];res.end('{}');return}
     if(url.pathname==='/__unverified-nanny-fixture'){const u=users.find(u=>u.id===nannyUserId)!;u.email_confirmed_at=url.searchParams.get('enabled')==='1'?null as unknown as string:created;res.end('{}');return}
     if(!reviewMode&&url.pathname==='/__reset-ops-fixture'){for(const task of tables.ops_tasks as Array<Record<string,unknown>>)Object.assign(task,{status:'open',assigned_to:null,due_at:null,resolved_at:null});res.end('{}');return}
     if(url.pathname==='/__owner-fixture'){operatorOwner=url.searchParams.get('enabled')!=='0';res.end('{}');return}
@@ -602,7 +605,7 @@ async function main() {
     }
     if(['/rest/v1/rpc/nanny_signup_application','/rest/v1/rpc/nanny_agreement_is_current','/rest/v1/rpc/claim_nanny_applications','/rest/v1/rpc/workflow_queue_health'].includes(url.pathname)) {
       let raw='';for await(const chunk of req)raw+=chunk.toString();const body=raw?JSON.parse(raw):{}
-      const apps=tables.nanny_applications as Array<Record<string,unknown>>,accepted=tables.nanny_agreement_acceptances as Array<Record<string,unknown>>
+      const apps=tables.nanny_applications as Array<Record<string,unknown>>,accepted=tables.nanny_agreement_records as Array<Record<string,unknown>>
       if(url.pathname.endsWith('workflow_queue_health'))res.end(JSON.stringify({ready:0,scheduled:0,processing:0,stale:0,failed:0,oldestReadyAt:null,lastSuccessAt:created,workerStale:false,lastRun:{status:'completed',startedAt:created,finishedAt:created,processed:0,failed:0,error:null}}))
       else if(url.pathname.endsWith('nanny_signup_application'))res.end(JSON.stringify(apps.find(a=>String(a.email).toLowerCase()===String(body.p_email).toLowerCase() && accepted.some(c=>c.application_id===a.id))?.id || null))
       else if(url.pathname.endsWith('nanny_agreement_is_current'))res.end(JSON.stringify(accepted.some(c=>c.application_id===body.p_application)))

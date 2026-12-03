@@ -128,13 +128,7 @@ export function checkSetup(
   } catch {
     add('Payment environment', 'invalid', 'Check PAYSTACK_MODE and the key prefixes for its selected environment.')
   }
-  add(
-    'Agreement PDF',
-    configured(env.NANNY_AGREEMENT_STORAGE_PATH) ? 'ready' : 'pending',
-    configured(env.NANNY_AGREEMENT_STORAGE_PATH)
-      ? 'The document path is set; verify the final PDF in private storage before delivery.'
-      : 'The final blank agreement PDF and its private storage path are still needed.',
-  )
+  add('Online agreement', 'ready', 'The versioned agreement is bundled with the application. Accepted copies are generated into private storage; run database checks to verify the records and payout ledger.')
   add(
     'Supabase',
     'pending',

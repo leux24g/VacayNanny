@@ -1,5 +1,7 @@
 'use client'
 
+import {calculateAllocation} from '@/lib/commercial-terms'
+import {formatKes} from '@/lib/constants'
 import {clientFetch} from '@/lib/client-request'
 
 import { useState } from 'react'
@@ -83,6 +85,8 @@ export default function NannyPlacements({ bookings }: { bookings: Booking[] }) {
                 </span>
                 <span className="review-val">{b.children_count || ''} children</span>
               </div>
+              {b.commission_bps===2200 && b.total_amount_kes!=null && <p className="info-note">Whole booking value: {formatKes(b.total_amount_kes)} · Your allocation: {formatKes(calculateAllocation(b.total_amount_kes*100,Math.max(1,Number(b.nannies_needed)||1),b.my_slot||1).nannySubunit/100)} after 22% platform commission. Includes recorded paid add-ons. Payment due within 24 hours after verified completion.</p>}
+              {b.commission_bps==null&&<p className="field-hint">This placement retains its original agreed payout terms. Contact the team for your allocation.</p>}
               {awaiting && (
                 <div className="booking-actions">
                   <button

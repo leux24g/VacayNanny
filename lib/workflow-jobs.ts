@@ -24,6 +24,9 @@ import type { Booking, NannyApplication } from './types'
 import type { BookingEmailEvent } from './email'
 import { ADMIN_EMAIL, siteUrl } from './constants'
 import { withWorkerDeadline } from './worker-context'
+import {verifiedOwners} from './paystack-settlements'
+import {escapeHtml} from './application-email-templates'
+import { storeAcceptedAgreement } from './accepted-agreement'
 
 type WorkflowJob = {
   id: string
@@ -59,6 +62,7 @@ export async function canDeliverOwnerEmail(db: SupabaseClient, ownerId: string, 
 }
 async function processJob(db: SupabaseClient, job: WorkflowJob) {
   const payload = job.payload
+  if (job.kind === 'agreement_pdf') { await storeAcceptedAgreement(db, String(payload.recordId)); return }
   if(job.kind==='public_photo_cleanup') {
     let path=String(payload.path || '')
     if(payload.url) {
@@ -84,7 +88,9 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
       if (error) throw new Error('Could not check staged document ownership.')
       const protectedAgreement = !data ? await db.from('nanny_applications').select('id').or(`agreement_signed_path.eq.${entry.path},agreement_submitted_path.eq.${entry.path}`).limit(1) : null
       if (protectedAgreement?.error) throw new Error('Could not check agreement ownership.')
-      if (!data && !protectedAgreement?.data?.length) {
+      const acceptedAgreement = !data ? await db.from('nanny_agreement_records').select('id').eq('document_path', entry.path).limit(1) : null
+      if (acceptedAgreement?.error) throw new Error('Could not check accepted agreement ownership.')
+      if (!data && !protectedAgreement?.data?.length && !acceptedAgreement?.data?.length) {
         const removal = await db.storage.from(entry.bucket).remove([entry.path])
         if (removal.error) throw new Error('Could not clean an abandoned upload.')
       }
@@ -125,6 +131,22 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
     return
   }
   await withNotificationContext(job.id, async () => {
+    if(job.kind==='payout_notice') {
+      const result=await db.from('nanny_payouts').select('id,status,nanny_subunit,due_at,description,nannies(display_name)').eq('id',String(payload.payoutId)).maybeSingle()
+      if(result.error)throw new Error('Nanny payout notification source unavailable.')
+      const payout=result.data
+      if(!payout||payout.status==='paid')return
+      const stage=String(payload.stage),title=stage==='overdue'?'Nanny payout overdue':stage==='due_soon'?'Nanny payout due within 6 hours':'Verified nanny assignment: payout review'
+      const amount=payout.nanny_subunit===null?'Original terms require review':new Intl.NumberFormat('en-KE',{style:'currency',currency:'KES'}).format(payout.nanny_subunit/100)
+      const text=`${title}
+${payout.description}
+Nanny allocation: ${amount}
+Deadline: ${payout.due_at?new Date(payout.due_at).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT':'Historical terms review'}
+Review and record the actual payment in ${siteUrl('/admin')} → Payments → Nanny payouts. Verification does not confirm a transfer.`
+      for(const owner of await verifiedOwners(db))await sendEmail({to:owner.email,subject:title,text,html:`<p>${escapeHtml(text).replaceAll('\n','<br>')}</p>`,ownerRecipientId:owner.id})
+      return
+    }
+
     if (job.kind === 'booking_message') {
       const { data: message, error } = await db
         .from('booking_messages')
@@ -282,7 +304,7 @@ export async function processWorkflowJobs(db: SupabaseClient, limit = 30, option
     // Claim only the job that can start now; leave the rest available to other runs.
     const { data, error } = await db.rpc('claim_workflow_jobs', {
       p_limit: 1,
-      p_kinds: disabled ? ['application_upload_cleanup','public_photo_cleanup'] : null,
+      p_kinds: disabled ? ['application_upload_cleanup','public_photo_cleanup','agreement_pdf'] : null,
     })
     if (error) throw new Error('Could not load pending notifications.')
     const job = (data as WorkflowJob[] | null)?.[0]

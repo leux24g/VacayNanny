@@ -113,15 +113,15 @@ test('application receipts use the supplied copy without approval or turnaround 
   assert.ok(!email.html.includes('<script>'))
   assert.ok(!email.text.includes('3–5'))
 })
-test('approval asks for a signed agreement before activation', () => {
+test('approval links to recorded consent and separate marketplace activation', () => {
   const email = applicationApprovedTemplate('Amina')
-  assert.ok(email.text.includes('complete the electronic signatures with your witness'))
+  assert.ok(email.text.includes('mandatory consent checkbox'))
   assert.ok(email.html.includes('<strong>Your VacayNanny Nanny Code of Conduct'))
   assert.ok(email.text.includes('/nanny#nanny-onboarding'))
   assert.ok(!email.text.includes('replying to this email with the completed document attached'))
   assert.ok(email.html.includes('<strong>The VacayNanny Team</strong>'))
   assert.ok(
-    email.text.includes('Once we receive and review your signed agreement'),
+    email.text.includes('Once your application checks and current agreement acceptance are complete'),
   )
   assert.ok(!email.text.includes('Your profile is live'))
 })

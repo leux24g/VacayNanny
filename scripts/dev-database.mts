@@ -10,7 +10,7 @@ if (paymentKey && !paymentKey.startsWith('sk_test_'))
   throw new Error('The local database review server requires a Paystack test key.')
 const child = spawn(
   process.execPath,
-  ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', '3102'],
+  ['node_modules/next/dist/bin/next', 'dev', ...(process.env.VACAYNANNY_TEST_WEBPACK ? ['--webpack'] : []), '--hostname', '127.0.0.1', '--port', '3102'],
   {
     cwd: root,
     stdio: 'inherit',

@@ -501,6 +501,10 @@ test('real application routes save specialist enquiries, waitlist entries and se
     })
     assert.equal(finalized.status, 200)
     submittedApplication = (await finalized.json()).id
+    const acceptedCopy=await admin.from('nanny_agreement_records').select('id,document_path,accepted_at,pdf_sha256').eq('application_id',submittedApplication!).single()
+    assert.ifError(acceptedCopy.error);assert.ok(acceptedCopy.data!.document_path,'Submitting the real application route generates the accepted copy automatically.')
+    const acceptedFile=await admin.storage.from('nanny-documents').download(acceptedCopy.data!.document_path);assert.ifError(acceptedFile.error)
+    uploadedEntries.push({bucket:'nanny-documents',path:acceptedCopy.data!.document_path})
     const savedDocuments = await admin
       .from('nanny_documents')
       .select('storage_path')

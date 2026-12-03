@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminProfile } from '@/lib/auth'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { createServerClient } from '@/lib/supabase/service'
-import { loadNannyAgreement } from '@/lib/nanny-agreement'
 import { publishApprovedApplication } from '@/lib/publish-nanny'
 import { fromNairobiDatetimeLocal, sortDocuments } from '@/lib/application-docs'
 import type {
@@ -115,20 +114,6 @@ export async function PATCH(
       return NextResponse.json({ error: result.error }, { status: result.status })
     return NextResponse.json({ success: true, slug: result.slug })
   }
-  if (
-    status === 'approved' &&
-    (!app.approval_email_sent_at || app.status !== 'approved')
-  ) {
-    try {
-      await loadNannyAgreement()
-    } catch (error) {
-      return NextResponse.json(
-        { error: error instanceof Error ? error.message : 'Agreement unavailable.' },
-        { status: 503 },
-      )
-    }
-  }
-
   const previousStatus = app.status as ApplicationStatus
   const updates: Record<string, unknown> = {}
   if (status) updates.status = status

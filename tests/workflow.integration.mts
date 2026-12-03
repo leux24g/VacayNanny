@@ -76,6 +76,7 @@ after(async () => {
   if (!db) return
   for (const id of enquiries) await db.from('contact_messages').delete().eq('id', id)
   for (const id of books) {
+    await db.from('nanny_payouts').delete().eq('booking_id',id)
     await db.from('workflow_audit').delete().eq('entity_id', id)
     await db.from('ops_tasks').delete().eq('booking_id', id)
     await db.from('bookings').delete().eq('id', id)

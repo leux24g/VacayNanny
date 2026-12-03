@@ -121,9 +121,6 @@ export async function publishApprovedApplication(
   if (acceptance.data !== true) return {ok:false,status:409,error:'The nanny must read and accept the current agreement before activation.'}
   if (
     app.status !== 'approved' ||
-    !app.agreement_signed_path ||
-    !app.agreement_reviewed_at ||
-    !app.agreement_reviewed_by ||
     !app.vetting_reviewed_at ||
     !app.vetting_reviewed_by ||
     !['identity', 'policeClearance', 'references', 'qualifications'].every(
@@ -134,7 +131,7 @@ export async function publishApprovedApplication(
       ok: false,
       status: 409,
       error:
-        'Approve the application and review its signed agreement before activating the profile.',
+        'Approve the application and complete verification before activating the profile.',
     }
   }
   const { data: existing, error } = await supabase
@@ -196,7 +193,7 @@ export async function approveNannyAccount(
     return {
       ok: false,
       status: 409,
-      error: 'Review this account’s application and signed agreement first.',
+      error: 'Review this account’s application and accepted agreement first.',
     }
   return publishApprovedApplication(supabase, data as NannyApplication)
 }

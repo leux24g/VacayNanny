@@ -532,7 +532,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
             </div>
             <div className="success-step">
               <div className="success-step-num">4</div>
-              <p>Sign online with your witness, then receive profile activation</p>
+              <p>Review your recorded agreement acceptance, then receive marketplace activation</p>
             </div>
           </div>
           <div style={{ marginTop: '2.5rem', maxWidth: 520, marginInline: 'auto', textAlign: 'left' }}>

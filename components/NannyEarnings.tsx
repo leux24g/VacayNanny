@@ -1,42 +1,11 @@
-import { formatKes } from '@/lib/constants'
-import { statusLabel, summarizeNannyEarnings } from '@/lib/booking'
-import type { Booking } from '@/lib/types'
-import { TIER_COMMISSION } from '@/lib/nanny-agreement-rules'
-
-export default function NannyEarnings({ bookings }: { bookings: Booking[] }) {
-  const stats = summarizeNannyEarnings(bookings)
-  const completed = bookings.filter(b => b.status === 'completed')
-
-  return (
-    <div className="form-card">
-      <h3>Booking values &amp; payout terms</h3>
-      <p className="field-hint" style={{ marginBottom: 16 }}>
-        Quoted family totals for your placements. Payouts are processed by VacayNanny after a booking is completed. These totals are not a wallet balance.
-      </p>
-      <details className="agreement-commercial padded-disclosure"><summary>Current agreement commission and payout process</summary><ul>{Object.entries(TIER_COMMISSION).map(([tier,rate]) => <li key={tier}>{tier[0].toUpperCase()+tier.slice(1)}: {rate.commission} platform commission · {rate.payout} nanny share of agreed service charges.</li>)}</ul><p>Approved pass-through expenses and taxes collected for remittance are treated as stated in your agreement. Your individual share and any adjustment are checked against the booking record. Historical bookings keep their agreed terms.</p><p>Complete your booking report and obtain the client completion confirmation. Once these are received and checked, payout is processed to your verified details within three business days, subject to a documented dispute or legal restriction. Contact the team for your payout statement; the amounts below are family totals and do not show money already transferred to you.</p></details>
-      <div className="earnings-grid">
-        <div>
-          <div className="stat-num">{formatKes(stats.completedKes)}</div>
-          <div className="stat-lbl">{stats.completedCount} completed</div>
-        </div>
-        <div>
-          <div className="stat-num">{formatKes(stats.upcomingKes)}</div>
-          <div className="stat-lbl">{stats.upcomingCount} upcoming{stats.inProgressCount ? ` · ${stats.inProgressCount} in progress` : ''}</div>
-        </div>
-      </div>
-      {completed.length === 0 && (
-        <p style={{ color: 'rgba(23,50,77,0.5)', marginTop: 8 }}>No completed placements yet.</p>
-      )}
-      {completed.map(b => (
-        <div className="review-row" key={b.id}>
-          <span className="review-key">
-            {b.destination} · {b.check_in} → {b.check_out}
-            <br />
-            <small>{b.parent_name} · {statusLabel(b.status)}</small>
-          </span>
-          <span className="review-val">{b.total_amount_kes != null ? formatKes(b.total_amount_kes) : 'Not provided'}</span>
-        </div>
-      ))}
-    </div>
-  )
+import type {NannyPayout} from '@/lib/nanny-payouts'
+import styles from './NannyPayouts.module.css'
+const money=(v:number)=>new Intl.NumberFormat('en-KE',{style:'currency',currency:'KES'}).format(v/100)
+const date=(v:string)=>new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT'
+export default function NannyEarnings({payouts}:{payouts:NannyPayout[]}) {
+ const known=payouts.filter(p=>p.nanny_subunit!==null),paid=known.filter(p=>p.status==='paid'),pending=known.filter(p=>p.status!=='paid'),sum=(rows:NannyPayout[])=>rows.reduce((s,p)=>s+(p.nanny_subunit||0),0)
+ return <div className={styles.panel}><p>For Bronze, Silver and Gold, your allocation is 78% of the entire applicable booking value; VacayNanny retains 22%. This includes agreed paid additional hours, days, overnight care, specialist supplements and add-ons. Payment must be processed within 24 hours after verified completion.</p><div className={styles.stats}><div><span>Verified earnings</span><strong>{money(sum(known))}</strong></div><div><span>Pending payment</span><strong>{money(sum(pending))}</strong></div><div><span>Payments recorded</span><strong>{money(sum(paid))}</strong></div></div>
+ {!payouts.length&&<p>Completed and verified assignments will appear here with your allocation and payment deadline.</p>}
+ {payouts.map(p=><article className={styles.card} key={p.id}><h3>{p.description}</h3><p>{p.category} · {p.status.replaceAll('_',' ')}</p><dl className={styles.breakdown}><div><dt>Your assignment’s applicable value</dt><dd>{money(p.gross_subunit)}</dd></div><div><dt>Platform commission</dt><dd>{p.commission_subunit===null?'Original terms under review':money(p.commission_subunit)}</dd></div><div><dt>Your earnings</dt><dd>{p.nanny_subunit===null?'Original terms under review':money(p.nanny_subunit)}</dd></div></dl><p>Verified: {date(p.completion_verified_at)}{p.due_at&&<><br/>Payment due: {date(p.due_at)}</>}{p.paid_at&&<><br/>Payment recorded: {date(p.paid_at)} · {p.payment_reference}</>}</p>{p.hold_reason&&<p>Documented hold: {p.hold_reason}. Your original deadline remains recorded.</p>}{p.commission_bps===null&&<p>Historical terms are preserved. Contact the team for the original agreed calculation.</p>}</article>)}
+ <p className={styles.history}>For shared bookings, this statement shows your individual allocation. A recorded payment includes the actual transfer reference and date. Contact the team about any missing, overdue or disputed payment.</p></div>
 }

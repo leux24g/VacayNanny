@@ -30,6 +30,7 @@ import AdminCatalog from '@/components/AdminCatalog'
 import AdminNannies from '@/components/AdminNannies'
 import AdminTeam from '@/components/AdminTeam'
 import AdminDashboard from '@/components/AdminDashboard'
+import AdminNannyPayouts from '@/components/AdminNannyPayouts'
 import AdminPayments from '@/components/AdminPayments'
 import SignOutButton from '@/components/SignOutButton'
 import type { PaymentAttempt } from '@/lib/paystack'
@@ -472,7 +473,7 @@ export default function AdminClient({
                   <p>
                     When a nanny applies, the file lands here. Open it to check the ID,
                     certificate of good conduct, and references, then approve the
-                    application. Publication follows review of the signed agreement.
+                    application. Publication follows verification and current agreement acceptance.
                   </p>
                 </div>
               )}
@@ -793,7 +794,7 @@ export default function AdminClient({
           )}
 
           {isOwner && tab === 'payments' && (
-            <><AdminPayments payments={payments} bookings={bookings} settlements={settlements} /><AdminCompletionReports bookings={bookings} onOpenBooking={id=>{setBookQuery(id);setBookStatus('all');setTab('bookings')}} /></>
+            <><AdminNannyPayouts/><AdminPayments payments={payments} bookings={bookings} settlements={settlements} /><AdminCompletionReports bookings={bookings} onOpenBooking={id=>{setBookQuery(id);setBookStatus('all');setTab('bookings')}} /></>
           )}
           {tab === 'nannies' && <AdminNannies nannies={nannies} accounts={accounts} />}
           {tab === 'reviews' && <AdminReviews reviews={reviews} />}

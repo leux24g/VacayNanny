@@ -4,8 +4,12 @@ import { NANNY_AGREEMENT_SHA256, NANNY_AGREEMENT_VERSION } from './nanny-agreeme
 import { openWorkflow, sealWorkflow } from './workflow-secrets'
 import type { CurrentProfile } from './auth'
 import type { NannyApplication } from './types'
+import { createHash } from 'node:crypto'
 
 export type AgreementAcceptance = {
+  id?: string
+  document_path?: string | null
+  generated_at?: string | null
   application_id: string
   version: string
   document_sha256: string
@@ -23,16 +27,16 @@ export type AgreementSummary = AgreementAcceptance & {
 
 export function applicationAcceptance(body: Record<string, unknown>) {
   const text = (key: string) => String(body[key] || '').trim()
+  const details: AgreementDetails = {
+    fullName: text('fullName'), nationalIdNumber: text('nationalIdNumber'), email: text('email').toLowerCase(), phone: text('countryCode') + text('phone'),
+    payoutMethod: text('payoutMethod'), payoutAccountName: text('payoutAccountName'), payoutAccountNumber: text('payoutAccountNumber').replace(/[\s-]/g, ''), payoutBankName: text('payoutBankName'),
+  }
   return {
+    consent_accepted: body.agreementAccepted === true,
     version: NANNY_AGREEMENT_VERSION, document_sha256: NANNY_AGREEMENT_SHA256,
-    signer_name: text('agreementSignerName'),
-    details: sealWorkflow({
-      fullName: text('fullName'), nationalIdNumber: text('nationalIdNumber'),
-      email: text('email').toLowerCase(), phone: text('countryCode') + text('phone'),
-      payoutMethod: text('payoutMethod'), payoutAccountName: text('payoutAccountName'),
-      payoutAccountNumber: text('payoutAccountNumber').replace(/[\s-]/g, ''),
-      payoutBankName: text('payoutBankName'),
-    } satisfies AgreementDetails),
+    signer_name: details.fullName,
+    details_sha256: createHash('sha256').update(JSON.stringify(details)).digest('hex'),
+    details: sealWorkflow(details),
   }
 }
 
@@ -43,14 +47,20 @@ export async function acceptedSignupApplication(db: SupabaseClient, email: strin
 }
 
 export async function loadAgreementSummary(db: SupabaseClient, applicationId: string): Promise<AgreementSummary | null> {
-  const { data, error } = await db.from('nanny_agreement_acceptances').select('*').eq('application_id', applicationId).eq('version', NANNY_AGREEMENT_VERSION).maybeSingle()
+  const latest = await db.from('nanny_agreement_records').select('*').eq('application_id', applicationId).order('accepted_at', { ascending: false }).limit(1).maybeSingle()
+  if (latest.error) throw new Error('Agreement acceptance could not be loaded. Please refresh.')
+  const legacy = !latest.data ? await db.from('nanny_agreement_acceptances').select('*').eq('application_id', applicationId).order('accepted_at', { ascending: false }).limit(1).maybeSingle() : null
+  const data = latest.data || legacy?.data, error = legacy?.error
   if (error) throw new Error('Agreement acceptance could not be loaded. Please refresh.')
   if (!data) return null
+  const current = latest.data ? await db.rpc('nanny_agreement_is_current',{p_application:applicationId}) : null
+  if(current?.error)throw new Error('Current agreement could not be checked.')
   const details = openWorkflow<AgreementDetails>(data.details)
   return {
+    id: data.id, document_path: data.document_path, generated_at: data.generated_at,
     application_id: data.application_id, version: data.version, document_sha256: data.document_sha256,
     signer_name: data.signer_name, accepted_at: data.accepted_at,
-    current: data.version === NANNY_AGREEMENT_VERSION && data.document_sha256 === NANNY_AGREEMENT_SHA256,
+    current: current?.data === true && data.version === NANNY_AGREEMENT_VERSION && data.document_sha256 === NANNY_AGREEMENT_SHA256,
     payout: {
       method: details.payoutMethod, accountName: details.payoutAccountName,
       bankName: details.payoutBankName, maskedNumber: '•••• ' + details.payoutAccountNumber.slice(-4),

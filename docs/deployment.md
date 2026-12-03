@@ -27,7 +27,7 @@ npm run dev:review
 
 Review the public site at `http://localhost:3101`. Sign in to `/login?next=/admin` with `operator@example.test`, password `local-review`, then its emailed verification code. This fixture server binds to `127.0.0.1`, uses dummy keys and sample data, rejects application-data writes, captures synthetic email in a loopback-only SMTP sink, and disables payments. Read the sample account code at `http://127.0.0.1:4748/__otp?email=operator@example.test`. The sink never forwards mail. It is never used by `npm run build` or a deployed app. `npm run dev` uses the configured database instead; use the review command for sample data, or the isolated database workflow below for real service integration.
 
-Email previews are saved under `artifacts/email-previews/`. They use the supplied wording and a sample name. The revised agreement supplied by the user is the approval attachment; see [portal operations](portal-operations.md) for its version and hash.
+Email previews are saved under `artifacts/email-previews/`. They use the supplied wording and a sample name. Approval emails link to recorded online consent and marketplace activation. Accepted copies are generated into private Storage; see [portal operations](portal-operations.md) for the current version, fingerprint, payout ledger and migration sequence.
 
 ## Shared date fields
 

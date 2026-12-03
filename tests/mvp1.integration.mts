@@ -1,10 +1,10 @@
+import {recordTestAcceptance} from './fixtures/acceptance.mjs'
 import {before,after,test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID,createHash} from 'node:crypto'
 import {createClient,type SupabaseClient} from '@supabase/supabase-js'
 import {localCredentials} from '../scripts/local-database.mjs'
 import {sealWorkflow} from '../lib/workflow-secrets'
-import {NANNY_AGREEMENT_VERSION,NANNY_AGREEMENT_SHA256} from '../lib/nanny-agreement-rules'
 let db:SupabaseClient,owner:string,staff:string,family:string,ownerClient:SupabaseClient,staffClient:SupabaseClient
 const users:string[]=[],tasks:string[]=[],books:string[]=[],apps:string[]=[],files:string[]=[],notices:string[]=[],enquiries:string[]=[]
 const password='Mvp1-test-'+randomUUID(),epoch=new Date().toISOString(),date=(n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
@@ -62,7 +62,7 @@ async function applicant(tier:string){
  const id=randomUUID(),name='TEST RECORD '+tier;const row=await db.from('nanny_applications').insert({id,user_id:uid,email:created.data.user!.email,full_name:name,date_of_birth:'1990-01-01',phone:'+254700000000',national_id_number:'TEST-ID',estimated_tier:tier,status:'pending'});assert.ifError(row.error);apps.push(id)
  const refs=[0,1].map(i=>({application_id:id,full_name:'TEST Reference '+i,phone:'+25470000000'+i,sort_order:i}));assert.ifError((await db.from('nanny_references').insert(refs)).error)
  assert.ifError((await db.from('nanny_documents').insert(['photo','id_front','id_back','selfie','cogc'].map(kind=>({application_id:id,kind,storage_path:`nanny-documents/${id}/${kind}`,file_name:'TEST RECORD'})))).error)
- assert.ifError((await db.from('nanny_agreement_acceptances').insert({application_id:id,version:NANNY_AGREEMENT_VERSION,document_sha256:NANNY_AGREEMENT_SHA256,signer_name:name,details:sealWorkflow({testRecord:true})})).error)
+ await recordTestAcceptance(db,id,name)
  return {id,uid,name,refs}
 }
 test('Bronze, Silver and Gold document reviews approve without an interview while retaining all other evidence gates',async()=>{

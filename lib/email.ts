@@ -300,7 +300,7 @@ export async function sendApplicationStatusEmail(data: {
     to: data.email,
     replyTo: ADMIN_EMAIL,
     subject: approved
-      ? 'Your VacayNanny application is approved: agreement to sign'
+      ? 'Your VacayNanny application is approved: activation pending'
       : 'Update on your VacayNanny application',
     ...content,
     applicationApprovalId: approved ? data.applicationId : undefined,
@@ -323,7 +323,7 @@ export async function sendProfileActivatedEmail(data: {
     replyTo: ADMIN_EMAIL,
     subject: 'Your VacayNanny profile is now live',
     html: htmlWrapper(
-      `<h2>Welcome to VacayNanny</h2><p>Hi ${escapeHtml(data.fullName)}, your signed agreement has been reviewed and your profile is now live.</p><p><a href="${siteUrl(`/nannies/${data.slug}`)}">View your profile</a></p>`,
+      `<h2>Welcome to VacayNanny</h2><p>Hi ${escapeHtml(data.fullName)}, your accepted agreement and application have been reviewed and your profile is now live.</p><p><a href="${siteUrl(`/nannies/${data.slug}`)}">View your profile</a></p>`,
     ),
   })
   if (result.error)

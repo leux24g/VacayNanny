@@ -1,6 +1,8 @@
-export const NANNY_AGREEMENT_VERSION = '2026-11-24-revised'
-export const NANNY_AGREEMENT_SHA256 = '9eb913dbb9d462385a60abf97ddb478dc48f13519aab258ae78d4257ba98fc71'
-export const NANNY_AGREEMENT_PDF = '/documents/vacaynanny-nanny-agreement-2026-11-24.pdf'
+import agreementDocument from './nanny-agreement-current.json'
+export const NANNY_AGREEMENT_CONSENT=agreementDocument.consent
+export const NANNY_AGREEMENT_VERSION = '2026-12-03-consent-22'
+export const NANNY_AGREEMENT_SHA256 = 'f097cfedd0258809d0a3028ea92a6d477666126990fb745b89b2fa0dd4519874'
+export const NANNY_AGREEMENT_PDF = '/documents/vacaynanny-nanny-agreement-2026-12-03.pdf'
 
 export type AgreementFields = {
   agreementAccepted: boolean
@@ -18,15 +20,13 @@ export const EMPTY_AGREEMENT: AgreementFields = {
   payoutAccountNumber: '', payoutBankName: '',
 }
 
-const normalizedName = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
-
 export function validateAgreement(body: Record<string, unknown>, legalName: string): string[] {
   const errors: string[] = []
   const text = (key: string) => typeof body[key] === 'string' ? String(body[key]).trim() : ''
   if (body.agreementAccepted !== true) errors.push('Read the nanny agreement and tick that you have read, understood and accepted it.')
   if (body.agreementVersion !== NANNY_AGREEMENT_VERSION) errors.push('Review the current nanny agreement before continuing.')
-  if (text('agreementSignerName').length < 2 || text('agreementSignerName').length > 120 || normalizedName(text('agreementSignerName')) !== normalizedName(legalName))
-    errors.push('Enter your full legal name exactly as shown in your application to accept the agreement.')
+  if (legalName.trim().length < 2 || legalName.trim().length > 120)
+    errors.push('Complete your full legal name in the application before accepting the agreement.')
   if (!['mpesa', 'bank'].includes(text('payoutMethod'))) errors.push('Choose M-Pesa or a bank account for payouts.')
   if (text('payoutAccountName').length < 2 || text('payoutAccountName').length > 120) errors.push('Enter the payout account holder’s name.')
   const number = text('payoutAccountNumber').replace(/[\s-]/g, '')
@@ -37,7 +37,7 @@ export function validateAgreement(body: Record<string, unknown>, legalName: stri
 }
 
 export const TIER_COMMISSION = {
-  bronze: { commission: '22.73%', payout: '77.27%' },
-  silver: { commission: '21.88%', payout: '78.12%' },
-  gold: { commission: '21.15%', payout: '78.85%' },
+  bronze: { commission: '22%', payout: '78%' },
+  silver: { commission: '22%', payout: '78%' },
+  gold: { commission: '22%', payout: '78%' },
 } as const

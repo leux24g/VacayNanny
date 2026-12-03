@@ -109,7 +109,7 @@ export default function AdminNannies({
           <h2 className="dash-title">Waiting for approval</h2>
           <p className="ops-note">
             These people registered as nannies. Activation requires completed verification
-            and a reviewed signed agreement.
+            and a current accepted agreement.
           </p>
           {waiting.map((account) => (
             <article className="ops-card" key={account.id}>

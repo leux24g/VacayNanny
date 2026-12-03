@@ -1,5 +1,4 @@
 import { EMPTY_AGREEMENT, type AgreementFields } from './nanny-agreement-rules'
-import { EMPTY_SIGNATURE, type OnlineSignatureFields } from './online-agreement-rules'
 
 export type NannyDraft = {
   firstName: string
@@ -54,7 +53,6 @@ export type NannyDraft = {
   consent2: boolean
   consent3: boolean
   agreement: AgreementFields
-  signature: OnlineSignatureFields
 }
 export const EMPTY_DRAFT: NannyDraft = {
   firstName: '',
@@ -106,7 +104,6 @@ export const EMPTY_DRAFT: NannyDraft = {
   consent2: false,
   consent3: false,
   agreement: { ...EMPTY_AGREEMENT },
-  signature: { ...EMPTY_SIGNATURE },
 }
 export const DRAFT_KEY = 'vn_nanny_form_v3'
 
@@ -123,13 +120,11 @@ export function parseNannyDraft(raw: string | null, initial: Partial<NannyDraft>
         if (Array.isArray(value) && value.every(item => typeof item === 'string')) Object.assign(result, { [key]: value })
       } else if (typeof expected === 'object') {
         if (value && typeof value === 'object' && key === 'agreement') result.agreement = { ...EMPTY_AGREEMENT, ...value }
-        if (value && typeof value === 'object' && key === 'signature') result.signature = { ...EMPTY_SIGNATURE, ...value }
       } else if (typeof value === typeof expected) Object.assign(result, { [key]: value })
     }
     result.step = Math.min(3, Math.max(0, Math.trunc(result.step) || 0))
     result.maxStep = Math.min(3, Math.max(result.step, Math.trunc(result.maxStep) || 0))
     if (result.agreement.agreementVersion !== EMPTY_AGREEMENT.agreementVersion) result.agreement = { ...result.agreement, agreementAccepted: false, agreementVersion: EMPTY_AGREEMENT.agreementVersion }
-    if (result.signature.agreementVersion !== EMPTY_SIGNATURE.agreementVersion) result.signature = { ...EMPTY_SIGNATURE }
     return result
   } catch { return defaults }
 }

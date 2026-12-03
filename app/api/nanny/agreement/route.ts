@@ -4,6 +4,8 @@ import { createServerClient } from '@/lib/supabase/service'
 import { applicationAcceptance, ownNannyApplication } from '@/lib/nanny-onboarding'
 import { validateAgreement } from '@/lib/nanny-agreement-rules'
 import { limitRoute } from '@/lib/rate-limit'
+import { agreementPath,downloadAgreement } from '@/lib/agreement-history'
+import { storeAcceptedAgreement } from '@/lib/accepted-agreement'
 
 export async function POST(request: NextRequest) {
   const profile = await getCurrentProfile()
@@ -21,6 +23,7 @@ export async function POST(request: NextRequest) {
     const acceptance = applicationAcceptance({ ...body, fullName: app.full_name, nationalIdNumber: app.national_id_number, email: app.email, phone: app.phone, countryCode: app.country_code })
     const saved = await db.rpc('accept_nanny_agreement', { p_application: app.id, p_actor: profile.id, p_acceptance: acceptance })
     if (saved.error) return NextResponse.json({ error: 'Your agreement could not be recorded. Please retry or contact our team.' }, { status: 409 })
+    if (typeof saved.data === 'string') { try { await storeAcceptedAgreement(db, saved.data) } catch { /* Durable PDF generation retries. */ } }
     const linked = await db.rpc('claim_nanny_applications', { p_actor: profile.id, p_verified_email: profile.email })
     if (linked.error) throw new Error('Could not link application')
     return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } })
@@ -29,16 +32,17 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile()
   if (!profile) return new NextResponse('Sign in to view your agreement.', { status: 401 })
   try {
     const db = createServerClient(), app = await ownNannyApplication(db, profile)
-    const path = app?.agreement_signed_path || app?.agreement_submitted_path
-    if (!path) return new NextResponse('No signed agreement has been submitted yet.', { status: 404 })
-    const file = await db.storage.from('nanny-documents').download(path)
-    if (file.error || !file.data) throw new Error('Download failed')
-    return new NextResponse(file.data, { headers: {
+    if (!app) return new NextResponse('Application not found.', { status: 404 })
+    const path = await agreementPath(db,app.id,request.nextUrl.searchParams.get('recordId'),request.nextUrl.searchParams.get('legacy')==='true')
+    if (path==='preparing') return new NextResponse('Your accepted agreement is being generated. Please refresh shortly.', { status: 202, headers:{'Cache-Control':'private, no-store'} })
+    if (!path) return new NextResponse('No accepted agreement is available yet.', { status: 404 })
+    const file = await downloadAgreement(db,app.id,path)
+    return new NextResponse(new Uint8Array(file), { headers: {
       'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="my-vacaynanny-agreement.pdf"',
       'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     } })
