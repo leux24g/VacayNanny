@@ -1,4 +1,6 @@
 'use client'
+import WorkingHoursFields from './WorkingHoursFields'
+import { workingHoursSummary } from '@/lib/working-hours'
 
 import {clientFetch} from '@/lib/client-request'
 
@@ -244,8 +246,6 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   const setRef2Email = (value: string) => patchDraft({ ref2Email: value })
   const setRef2Contact = (value: string) => patchDraft({ ref2Contact: value })
   const setAvailDays = (value: string[]) => patchDraft({ availDays: value })
-  const setEarliestStart = (value: string) => patchDraft({ earliestStart: value })
-  const setLatestEnd = (value: string) => patchDraft({ latestEnd: value })
   const setWillingTravel = (value: string) => patchDraft({ willingTravel: value })
   const setPrefLocations = (value: string[]) => patchDraft({ prefLocations: value })
   const setComfortPets = (value: string) => patchDraft({ comfortPets: value })
@@ -386,8 +386,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
       ref2Employer,
       ref2Contact,
       availableDays: availDays,
-      earliestStart,
-      latestEnd,
+      workingHoursAnytime: draft.workingHoursAnytime,
+      earliestStart: draft.workingHoursAnytime ? null : earliestStart,
+      latestEnd: draft.workingHoursAnytime ? null : latestEnd,
       willingToTravel: willingTravel,
       preferredLocations: prefLocations,
       comfortablePets: comfortPets,
@@ -1653,25 +1654,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   </div>
 
                   <div className="form-card">
-                    <h3>Working Hours</h3>
-                    <div className="field-row">
-                      <div className="field">
-                        <label htmlFor="application-detail-16">Earliest Start Time</label>
-                        <input id="application-detail-16"
-                          type="time"
-                          value={earliestStart}
-                          onChange={(e) => setEarliestStart(e.target.value)}
-                        />
-                      </div>
-                      <div className="field">
-                        <label htmlFor="application-detail-17">Latest End Time</label>
-                        <input id="application-detail-17"
-                          type="time"
-                          value={latestEnd}
-                          onChange={(e) => setLatestEnd(e.target.value)}
-                        />
-                      </div>
-                    </div>
+                    <WorkingHoursFields id="application-hours" value={{ anytime: draft.workingHoursAnytime, earliest: earliestStart, latest: latestEnd }}
+                      onChange={hours => patchDraft({ workingHoursAnytime: hours.anytime, earliestStart: hours.earliest, latestEnd: hours.latest })}/>
                   </div>
 
                   <div className="form-card">
@@ -1934,7 +1918,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     <div className="review-row">
                       <span className="review-key">Working Hours</span>
                       <span className="review-val">
-                        {[earliestStart, latestEnd].filter(Boolean).join(' to ') || 'Not provided'}
+                        {workingHoursSummary(draft.workingHoursAnytime, earliestStart, latestEnd)}
                       </span>
                     </div>
                     <div className="review-row">

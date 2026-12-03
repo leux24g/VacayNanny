@@ -216,6 +216,7 @@ export type NannyApplication = {
   available_days: string[]
   earliest_start: string | null
   latest_end: string | null
+  working_hours_anytime?: boolean
   willing_to_travel: string | null
   preferred_locations: string[]
   comfortable_pets: string | null

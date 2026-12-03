@@ -517,6 +517,9 @@ test('complete application save is atomic and duplicate submission keys do not c
     id,
     submission_key: key,
     full_name: 'Complete application test',
+    working_hours_anytime: true,
+    earliest_start: '08:00',
+    latest_end: '17:00',
     agreement_acceptance:testAcceptance('Complete application test'),
     date_of_birth: '1990-01-01',
     email: 'complete@example.test',
@@ -567,6 +570,8 @@ test('complete application save is atomic and duplicate submission keys do not c
       })
     ).error,
   )
+  const savedHours = await db.from('nanny_applications').select('working_hours_anytime,earliest_start,latest_end').eq('id', id).single()
+  assert.ifError(savedHours.error); assert.deepEqual(savedHours.data, { working_hours_anytime: true, earliest_start: null, latest_end: null })
   const duplicateId = randomUUID()
   const duplicate = await db.rpc('save_complete_application', {
     p_row: { ...row, id: duplicateId },

@@ -1,6 +1,7 @@
 import { validIsoDate } from './booking-validation'
 import { DAYS_OF_WEEK } from './constants'
 import { validateAgreement } from './nanny-agreement-rules'
+import { workingHoursError } from './working-hours'
 
 export function validateApplication(
   body: Record<string, unknown>,
@@ -8,6 +9,8 @@ export function validateApplication(
   now = new Date(),
 ): string[] {
   const errors: string[] = []
+  const hoursError = workingHoursError(body.workingHoursAnytime, body.earliestStart, body.latestEnd)
+  if (hoursError) errors.push(hoursError)
   errors.push(...validateAgreement(body, typeof body.fullName === 'string' ? body.fullName : ''))
   const text = (key: string) =>
     typeof body[key] === 'string' ? String(body[key]).trim() : ''

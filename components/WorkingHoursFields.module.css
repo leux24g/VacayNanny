@@ -1,0 +1,12 @@
+.hours { min-width:0; padding:0; border:0; margin:0; }
+.heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+.hours .heading h3 { margin:0; padding:0; border:0; font-size:.88rem; font-weight:600; color:var(--deep); letter-spacing:.4px; text-transform:uppercase; }
+.hours .anytime { display:flex; align-items:center; gap:9px; min-height:42px; margin:0; padding:9px 13px; border:1px solid #c4cebf; border-radius:9px; background:#fffdf8; color:var(--deep); font-size:.85rem; line-height:1.4; cursor:pointer; }
+.hours .anytime.selected { background:#e8f1e4; border-color:#6a8e6b; }
+.anytime input { flex:none; width:18px; height:18px; padding:0; margin:0; accent-color:#476b54; }
+.anytime:focus-within { outline:2px solid #476b54; outline-offset:3px; }
+.hint { margin:0 0 18px; color:var(--text-muted); font-size:.83rem; line-height:1.6; }
+.range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.range > div { min-width:0; }
+.hours .label { display:block; margin:0 0 8px; color:var(--deep); font-size:.82rem; font-weight:500; }
+@media(max-width:580px) { .range { grid-template-columns:minmax(0,1fr); } }

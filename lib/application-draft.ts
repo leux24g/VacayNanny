@@ -45,6 +45,7 @@ export type NannyDraft = {
   availDays: string[]
   earliestStart: string
   latestEnd: string
+  workingHoursAnytime: boolean
   willingTravel: string
   prefLocations: string[]
   comfortPets: string
@@ -96,6 +97,7 @@ export const EMPTY_DRAFT: NannyDraft = {
   availDays: [],
   earliestStart: '',
   latestEnd: '',
+  workingHoursAnytime: false,
   willingTravel: '',
   prefLocations: [],
   comfortPets: '',

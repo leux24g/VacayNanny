@@ -48,7 +48,7 @@ export async function checkDatabase(
     ['Settlement monitoring','settlement_monitor','id,initialized,last_success_at,last_error,checked_count'],
     ['Staff invitations','staff_invitations','id,email,expires_at,revoked_at,accepted_at'],
     ['Official correspondence','enquiry_correspondence','id,actor_id,job_id,accepted_at'],
-    ['Application review workflow','nanny_applications','review_feedback,interview_reason,agreement_submitted_name'],
+    ['Application review workflow','nanny_applications','review_feedback,interview_reason,agreement_submitted_name,working_hours_anytime'],
     ['Structured care requests','contact_messages','childcare_details'],
     ['Child ages','bookings','children_ages'],
     ['Existing nanny onboarding','nanny_applications','legacy_nanny_id,legacy_completed_at'],

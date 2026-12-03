@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { workingHoursRecord } from '@/lib/working-hours'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { createServerClient } from '@/lib/supabase/service'
 import { randomUUID } from 'node:crypto'
@@ -171,8 +172,7 @@ export async function POST(request: NextRequest) {
       driving: body.driving || null,
       special_needs: body.specialNeeds || null,
       available_days: body.availableDays || [],
-      earliest_start: body.earliestStart || null,
-      latest_end: body.latestEnd || null,
+      ...workingHoursRecord(body.workingHoursAnytime === true, body.earliestStart, body.latestEnd),
       willing_to_travel: body.willingToTravel || null,
       preferred_locations: body.preferredLocations || [],
       comfortable_pets: body.comfortablePets || null,

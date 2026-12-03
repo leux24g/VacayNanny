@@ -1,4 +1,5 @@
 'use client'
+import { workingHoursSummary } from '@/lib/working-hours'
 
 import {applicationStatusLabel} from '@/lib/application-status'
 import {clientFetch} from '@/lib/client-request'
@@ -293,9 +294,7 @@ export default function AdminApplicationReview({
           <Row label="Available days" value={joinList(application.available_days)} />
           <Row
             label="Hours"
-            value={[application.earliest_start, application.latest_end]
-              .filter(Boolean)
-              .join(' to ')}
+            value={workingHoursSummary(application.working_hours_anytime, application.earliest_start, application.latest_end)}
           />
           <Row label="Travel" value={travelLabel(application.willing_to_travel)} />
           <Row
