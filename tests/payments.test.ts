@@ -115,8 +115,10 @@ test('application receipts use the supplied copy without approval or turnaround 
 })
 test('approval asks for a signed agreement before activation', () => {
   const email = applicationApprovedTemplate('Amina')
-  assert.ok(email.text.includes('Attached to this email'))
-  assert.ok(email.html.includes('<strong>Attached to this email'))
+  assert.ok(email.text.includes('complete the electronic signatures with your witness'))
+  assert.ok(email.html.includes('<strong>Your VacayNanny Nanny Code of Conduct'))
+  assert.ok(email.text.includes('/nanny#nanny-onboarding'))
+  assert.ok(!email.text.includes('replying to this email with the completed document attached'))
   assert.ok(email.html.includes('<strong>The VacayNanny Team</strong>'))
   assert.ok(
     email.text.includes('Once we receive and review your signed agreement'),

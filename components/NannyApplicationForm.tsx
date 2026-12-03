@@ -5,7 +5,7 @@ import {clientFetch} from '@/lib/client-request'
 import { createSupabaseBrowser } from '@/lib/supabase/browser'
 import { validateApplication } from '@/lib/application-validation'
 import { multipleChildrenLabel } from '@/lib/application-docs'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import BrandLogo from '@/components/BrandLogo'
 import DatePicker from '@/components/DatePicker'
@@ -19,7 +19,10 @@ import { APPLICATION_FILE_MAX_BYTES } from '@/lib/application-files'
 import { APPLY_EXTRA_DESTINATIONS, mergeDestinationChoices } from '@/lib/destinations'
 import { useDestinationNames } from '@/lib/useDestinationNames'
 import NannyAgreementFields from '@/components/NannyAgreementFields'
-import { EMPTY_AGREEMENT, type AgreementFields } from '@/lib/nanny-agreement-rules'
+import { DRAFT_KEY, EMPTY_DRAFT, type NannyDraft } from '@/lib/application-draft'
+import { useNannyDraft, useDraftFiles } from '@/lib/use-nanny-draft'
+import EmailOtpForm from '@/components/EmailOtpForm'
+import type { AgreementFields } from '@/lib/nanny-agreement-rules'
 
 /* ── Country codes ── */
 const COUNTRY_CODES = [
@@ -126,13 +129,15 @@ function UploadBox({
   hint,
   name,
   onFile,
+  selectedFile,
 }: {
   label: string
   hint?: string
   name: string
+  selectedFile?: File
   onFile: (name: string, file: File | null) => boolean | void
 }) {
-  const [filename, setFilename] = useState('')
+  const filename = selectedFile?.name || ''
   return (
     <div className={`upload-box${filename ? ' uploaded' : ''}`}>
       <input
@@ -143,17 +148,14 @@ function UploadBox({
           const file = e.target.files?.[0] || null
           if (file && file.size > APPLICATION_FILE_MAX_BYTES) {
             e.currentTarget.value = ''
-            setFilename('')
             onFile(name, file)
             return
           }
           const accepted = onFile(name, file)
           if (accepted === false) {
             e.currentTarget.value = ''
-            setFilename('')
             return
           }
-          setFilename(file?.name || '')
         }}
       />
       <div className="upload-icon">{filename ? '✅' : '📁'}</div>
@@ -163,106 +165,18 @@ function UploadBox({
   )
 }
 
-type NannyDraft = {
-  firstName: string
-  lastName: string
-  dob: string
-  gender: string
-  phone: string
-  email: string
-  county: string
-  town: string
-  step: number
-}
-
-const EMPTY_DRAFT: NannyDraft = {
-  firstName: '',
-  lastName: '',
-  dob: '',
-  gender: '',
-  phone: '',
-  email: '',
-  county: '',
-  town: '',
-  step: 0,
-}
-
-const DRAFT_KEY = 'vn_nanny_form_v2'
-const draftListeners = new Set<() => void>()
-
-function parseDraft(raw: string | null): NannyDraft {
-  if (!raw) return EMPTY_DRAFT
-  try {
-    const d = JSON.parse(raw) as Partial<NannyDraft>
-    const step = typeof d.step === 'number' && d.step >= 0 && d.step <= 3 ? d.step : 0
-    return {
-      firstName: typeof d.firstName === 'string' ? d.firstName : '',
-      lastName: typeof d.lastName === 'string' ? d.lastName : '',
-      dob: typeof d.dob === 'string' ? d.dob : '',
-      gender: typeof d.gender === 'string' ? d.gender : '',
-      phone: typeof d.phone === 'string' ? d.phone : '',
-      email: typeof d.email === 'string' ? d.email : '',
-      county: typeof d.county === 'string' ? d.county : '',
-      town: typeof d.town === 'string' ? d.town : '',
-      step,
-    }
-  } catch {
-    return EMPTY_DRAFT
-  }
-}
-
-function readDraftRaw(key = DRAFT_KEY) {
-  if (typeof window === 'undefined') return ''
-  try {
-    const saved = sessionStorage.getItem(key)
-    if (saved) return saved
-    const legacy = sessionStorage.getItem('vn_nanny_form')
-    if (!legacy) return ''
-    const parsed = JSON.parse(legacy)
-    const groups = [0,0,1,1,1,2,2,3]
-    return JSON.stringify({...parsed, step: groups[parsed.step] ?? 0})
-  } catch {
-    return ''
-  }
-}
-
-function subscribeDraft(onStoreChange: () => void) {
-  draftListeners.add(onStoreChange)
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === DRAFT_KEY) onStoreChange()
-  }
-  window.addEventListener('storage', onStorage)
-  return () => {
-    draftListeners.delete(onStoreChange)
-    window.removeEventListener('storage', onStorage)
-  }
-}
-
-function writeDraft(next: NannyDraft, key = DRAFT_KEY) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(next))
-  } catch {
-    // Private browsing can reject storage; the form still works for this visit.
-  }
-  draftListeners.forEach((listener) => listener())
-}
-
-function useNannyDraft(key: string, initial?: Partial<NannyDraft>) {
-  const snapshot=useCallback(()=>readDraftRaw(key),[key])
-  const raw = useSyncExternalStore(subscribeDraft, snapshot, () => '')
-  return useMemo(() => raw ? parseDraft(raw) : {...EMPTY_DRAFT,...initial}, [raw,initial])
-}
-
 /* ── Main component ── */
-export default function NannyApplicationForm({existingApplicationId,initialContact}:{existingApplicationId?:string;initialContact?:Partial<NannyDraft>}) {
+export default function NannyApplicationForm({existingApplicationId,initialContact,accountId}:{existingApplicationId?:string;initialContact?:Partial<NannyDraft>;accountId?:string}) {
   const formPanel = useRef<HTMLDivElement>(null)
   const submissionKey = useRef<string>(globalThis.crypto?.randomUUID?.() || '')
-  const draftKey=existingApplicationId?`${DRAFT_KEY}:${existingApplicationId}`:DRAFT_KEY
-  const draft = useNannyDraft(draftKey,initialContact)
+  const draftKey = existingApplicationId ? `${DRAFT_KEY}:${existingApplicationId}` : accountId ? `${DRAFT_KEY}:${accountId}` : DRAFT_KEY
+  const { draft, updateDraft, saveStatus, clearDraft } = useNannyDraft(draftKey, initialContact)
+  const { files, setFile, filesReady, filesSaving, filesError, clearFiles } = useDraftFiles(draftKey)
+  const uploads = Object.fromEntries(Object.keys(files).map(key => [key, true]))
   const { firstName, lastName, dob, gender, phone, email, county, town, step } = draft
   const previousStep = useRef(step)
   function patchDraft(partial: Partial<NannyDraft>) {
-    writeDraft({ ...draft, ...partial },draftKey)
+    updateDraft(current => ({ ...current, ...partial, submissionKey: current.submissionKey || submissionKey.current }))
   }
   const setFirstName = (value: string) => patchDraft({ firstName: value })
   const setLastName = (value: string) => patchDraft({ lastName: value })
@@ -272,9 +186,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   const setEmail = (value: string) => patchDraft({ email: value })
   const setCounty = (value: string) => patchDraft({ county: value })
   const setTown = (value: string) => patchDraft({ town: value })
-  const setStep = (value: number) => patchDraft({ step: value })
+  const setStep = (value: number) => patchDraft({ step: value, maxStep: Math.max(value, draft.maxStep) })
 
-  const [submitted, setSubmitted] = useState(false)
+  const submitted = draft.submitted
+  const setSubmitted = (value: boolean) => patchDraft({ submitted: value })
   const [submitting, setSubmitting] = useState(false)
   const [uploadProgress, setUploadProgress] = useState('')
   const [errors, setErrors] = useState<string[]>([])
@@ -299,68 +214,48 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
       ?.focus({ preventScroll: true })
   }, [step])
 
-  // ── Form state ──
-  const [countryCode, setCountryCode] = useState('+254')
-  const [languages, setLanguages] = useState<string[]>([])
-  const [bio, setBio] = useState('')
-
-  // Step 2 – Identity
-  const [idNumber, setIdNumber] = useState('')
-  const [kraPin, setKraPin] = useState('')
-  const [uploads, setUploads] = useState<Record<string, boolean>>({})
-  const [files, setFiles] = useState<Record<string, File>>({})
-
-  // Step 3 – Background
-  const [cogcStatus, setCogcStatus] = useState('')
-  const [cogcDate, setCogcDate] = useState('')
-
-  // Step 4 – Experience
-  const [expYears, setExpYears] = useState('')
-  const [ageGroups, setAgeGroups] = useState<string[]>([])
-  const [services, setServices] = useState<string[]>([])
-  const [certifications, setCertifications] = useState<string[]>([''])
-
-  // Step 5 – Skills (already captured in services/ageGroups)
-  const [swimming, setSwimming] = useState('')
-  const [cooking, setCooking] = useState('')
-  const [tutoring, setTutoring] = useState('')
-  const [driving, setDriving] = useState('')
-  const [specialNeeds, setSpecialNeeds] = useState('')
-
-  // Step 6 – References
-  const [ref1Name, setRef1Name] = useState('')
-  const [ref1Rel, setRef1Rel] = useState('')
-  const [ref1Employer, setRef1Employer] = useState('')
-  const [ref1Phone, setRef1Phone] = useState('')
-  const [ref1Email, setRef1Email] = useState('')
-  const [ref1Contact, setRef1Contact] = useState('+254')
-
-  const [ref2Name, setRef2Name] = useState('')
-  const [ref2Rel, setRef2Rel] = useState('')
-  const [ref2Employer, setRef2Employer] = useState('')
-  const [ref2Phone, setRef2Phone] = useState('')
-  const [ref2Email, setRef2Email] = useState('')
-  const [ref2Contact, setRef2Contact] = useState('+254')
-
-  // Step 7 – Availability
-  const [availDays, setAvailDays] = useState<string[]>([])
-  const [earliestStart, setEarliestStart] = useState('')
-  const [latestEnd, setLatestEnd] = useState('')
-  const [willingTravel, setWillingTravel] = useState('')
-  const [prefLocations, setPrefLocations] = useState<string[]>([])
+  const { countryCode, languages, bio, idNumber, kraPin, cogcStatus, cogcDate, expYears, ageGroups, services, certifications, swimming, cooking, tutoring, driving, specialNeeds, ref1Name, ref1Rel, ref1Employer, ref1Phone, ref1Email, ref1Contact, ref2Name, ref2Rel, ref2Employer, ref2Phone, ref2Email, ref2Contact, availDays, earliestStart, latestEnd, willingTravel, prefLocations, comfortPets, comfortMultiple, consent1, consent2, consent3, agreement } = draft
+  const setCountryCode = (value: string) => patchDraft({ countryCode: value })
+  const setLanguages = (value: string[]) => patchDraft({ languages: value })
+  const setBio = (value: string) => patchDraft({ bio: value })
+  const setIdNumber = (value: string) => patchDraft({ idNumber: value })
+  const setKraPin = (value: string) => patchDraft({ kraPin: value })
+  const setCogcStatus = (value: string) => patchDraft({ cogcStatus: value })
+  const setCogcDate = (value: string) => patchDraft({ cogcDate: value })
+  const setExpYears = (value: string) => patchDraft({ expYears: value })
+  const setAgeGroups = (value: string[]) => patchDraft({ ageGroups: value })
+  const setServices = (value: string[]) => patchDraft({ services: value })
+  const setCertifications = (value: string[]) => patchDraft({ certifications: value })
+  const setSwimming = (value: string) => patchDraft({ swimming: value })
+  const setCooking = (value: string) => patchDraft({ cooking: value })
+  const setTutoring = (value: string) => patchDraft({ tutoring: value })
+  const setDriving = (value: string) => patchDraft({ driving: value })
+  const setSpecialNeeds = (value: string) => patchDraft({ specialNeeds: value })
+  const setRef1Name = (value: string) => patchDraft({ ref1Name: value })
+  const setRef1Rel = (value: string) => patchDraft({ ref1Rel: value })
+  const setRef1Employer = (value: string) => patchDraft({ ref1Employer: value })
+  const setRef1Phone = (value: string) => patchDraft({ ref1Phone: value })
+  const setRef1Email = (value: string) => patchDraft({ ref1Email: value })
+  const setRef1Contact = (value: string) => patchDraft({ ref1Contact: value })
+  const setRef2Name = (value: string) => patchDraft({ ref2Name: value })
+  const setRef2Rel = (value: string) => patchDraft({ ref2Rel: value })
+  const setRef2Employer = (value: string) => patchDraft({ ref2Employer: value })
+  const setRef2Phone = (value: string) => patchDraft({ ref2Phone: value })
+  const setRef2Email = (value: string) => patchDraft({ ref2Email: value })
+  const setRef2Contact = (value: string) => patchDraft({ ref2Contact: value })
+  const setAvailDays = (value: string[]) => patchDraft({ availDays: value })
+  const setEarliestStart = (value: string) => patchDraft({ earliestStart: value })
+  const setLatestEnd = (value: string) => patchDraft({ latestEnd: value })
+  const setWillingTravel = (value: string) => patchDraft({ willingTravel: value })
+  const setPrefLocations = (value: string[]) => patchDraft({ prefLocations: value })
+  const setComfortPets = (value: string) => patchDraft({ comfortPets: value })
+  const setComfortMultiple = (value: string) => patchDraft({ comfortMultiple: value })
+  const setConsent1 = (value: boolean) => patchDraft({ consent1: value })
+  const setConsent2 = (value: boolean) => patchDraft({ consent2: value })
+  const setConsent3 = (value: boolean) => patchDraft({ consent3: value })
+  const setAgreement = (value: AgreementFields) => patchDraft({ agreement: value })
   const catalogDestinations = useDestinationNames()
-  const locationChoices = mergeDestinationChoices(catalogDestinations, [
-    ...APPLY_EXTRA_DESTINATIONS,
-    ...prefLocations,
-  ])
-  const [comfortPets, setComfortPets] = useState('')
-  const [comfortMultiple, setComfortMultiple] = useState('')
-
-  // Consent
-  const [consent1, setConsent1] = useState(false)
-  const [consent2, setConsent2] = useState(false)
-  const [consent3, setConsent3] = useState(false)
-  const [agreement, setAgreement] = useState<AgreementFields>({ ...EMPTY_AGREEMENT })
+  const locationChoices = mergeDestinationChoices(catalogDestinations, [...APPLY_EXTRA_DESTINATIONS, ...prefLocations])
   useEffect(() => {
     if (errors.length) formPanel.current?.querySelector<HTMLElement>('.step-error')?.focus()
   }, [errors])
@@ -372,22 +267,10 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   function handleUpload(name: string, file: File | null) {
     if (file && file.size > APPLICATION_FILE_MAX_BYTES) {
       setErrors(['Each file must be 5 MB or smaller.'])
-      setUploads((u) => ({ ...u, [name]: false }))
-      setFiles((f) => {
-        const next = { ...f }
-        delete next[name]
-        return next
-      })
       return false
     }
     if (file) setErrors([])
-    setUploads((u) => ({ ...u, [name]: !!file }))
-    setFiles((f) => {
-      const next = { ...f }
-      if (file) next[name] = file
-      else delete next[name]
-      return next
-    })
+    setFile(name, file)
     return true
   }
 
@@ -454,7 +337,8 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   }
 
   function goStep(n: number) {
-    if (n > step) {
+    if (!filesReady) return
+    if (n > step && n > draft.maxStep) {
       const errs = validate()
       if (errs.length) {
         setErrors(errs)
@@ -469,7 +353,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
   async function submitForm() {
     if (submitting) return
     const payload = {
-      submissionKey: submissionKey.current,
+      submissionKey: draft.submissionKey || submissionKey.current,
       existingApplicationId,
       fullName: `${firstName} ${lastName}`,
       dateOfBirth: dob,
@@ -582,7 +466,9 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
       const data = await res.json().catch(() => null)
       if (res.ok) {
         setSubmitted(true)
-        try { sessionStorage.removeItem(draftKey) } catch { /* Submission has already succeeded. */ }
+        await clearFiles()
+        await clearDraft()
+        updateDraft(() => ({ ...EMPTY_DRAFT, firstName, lastName, email, submitted: true }))
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } else {
         setErrors([data?.error || 'Submission failed. Please try again.'])
@@ -645,14 +531,12 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
             </div>
             <div className="success-step">
               <div className="success-step-num">4</div>
-              <p>Sign your agreement, then receive profile activation</p>
+              <p>Sign online with your witness, then receive profile activation</p>
             </div>
           </div>
-          <div style={{ marginTop: '2.5rem' }}>
-            <Link href={existingApplicationId?"/nanny":"/signup?role=nanny"} className="btn-coral">
-              {existingApplicationId?'Return to nanny portal':'Create your nanny account'}
-            </Link>
-            <p>{existingApplicationId?'Your records and acceptance are submitted for review. Keep using your current account; no new account is required.':'Use the same application email. Your agreement acceptance has been recorded; your profile will remain private until verification and activation are complete.'}</p>
+          <div style={{ marginTop: '2.5rem', maxWidth: 520, marginInline: 'auto', textAlign: 'left' }}>
+            {existingApplicationId || accountId ? <Link href="/nanny" className="btn-coral">Return to nanny portal</Link> :
+              <EmailOtpForm purpose="signup" initialRole="nanny" initialEmail={email} initialFullName={`${firstName} ${lastName}`.trim()} applicationSignup next="/nanny" onVerified={() => { void clearDraft() }} />}
           </div>
         </div>
       </>
@@ -713,7 +597,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                 Tell us about yourself and the experience you bring. We&apos;ll guide you
                 through the rest, one step at a time.
               </p>
-              <p className="field-hint">Contact details are kept in this tab. If you refresh or leave, re-enter the remaining answers, reselect your files and accept the agreement again before submitting.</p>
+              <p className="field-hint">Your answers, agreement details and selected documents are saved on this device. Return using the same browser to continue where you left off. Use a private device for your personal documents.</p>
               {existingApplicationId && <p role="status">Complete the records for your existing nanny profile. Your current account, profile and placements stay linked. You must enter your legal details and accept the agreement yourself.</p>}
               <div className={styles.introNote}>
                 <CareIcon kind="leaf" />
@@ -732,7 +616,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   onChange={(event) => goStep(Number(event.target.value))}
                 >
                   {STEPS.map((label, index) => (
-                    <option key={label} value={index} disabled={index > step}>
+                    <option key={label} value={index} disabled={!filesReady || index > draft.maxStep}>
                       {index + 1} of {STEPS.length} · {label}
                     </option>
                   ))}
@@ -743,12 +627,12 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                   <li key={label}>
                     <button
                       type="button"
-                      disabled={index > step}
+                      disabled={!filesReady || index > draft.maxStep}
                       aria-current={index === step ? 'step' : undefined}
-                      onClick={() => index < step && goStep(index)}
+                      onClick={() => goStep(index)}
                     >
-                      <span className={index < step ? styles.complete : ''}>
-                        {index < step ? '✓' : index + 1}
+                      <span className={index < draft.maxStep ? styles.complete : ''}>
+                        {index < draft.maxStep ? '✓' : index + 1}
                       </span>
                       <span>{label}</span>
                     </button>
@@ -769,6 +653,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
               )}
 
               {/* ── STEP 1: Personal Info ── */}
+              <p role="status" aria-live="polite" className="draft-status">{!filesReady ? 'Restoring your saved documents…' : filesSaving ? 'Saving selected documents…' : filesError || saveStatus}</p>
               <p className="step-num" aria-live="polite">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
               {step === 0 && (
                 <div className="form-step active">
@@ -1050,12 +935,14 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     <div className="upload-grid">
                       <UploadBox
                         name="nationalId"
+                        selectedFile={files["nationalId"]}
                         label="Upload National ID (front)"
                         hint="JPG, PNG or PDF · Max 5MB"
                         onFile={handleUpload}
                       />
                       <UploadBox
                         name="nationalIdBack"
+                        selectedFile={files["nationalIdBack"]}
                         label="Upload National ID (back)"
                         hint="JPG, PNG or PDF · Max 5MB"
                         onFile={handleUpload}
@@ -1063,6 +950,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </div>
                     <UploadBox
                       name="passport"
+                        selectedFile={files["passport"]}
                       label="Upload Passport Photo Page (optional)"
                       hint="Required for Gold-tier international travel nannies"
                       onFile={handleUpload}
@@ -1075,6 +963,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </h3>
                     <UploadBox
                       name="headshot"
+                        selectedFile={files["headshot"]}
                       label="Upload a clear headshot photo"
                       hint="JPG or PNG · Professional photo preferred · Max 5MB"
                       onFile={handleUpload}
@@ -1097,6 +986,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     </p>
                     <UploadBox
                       name="selfie"
+                        selectedFile={files["selfie"]}
                       label="Upload identity selfie"
                       hint="JPG or PNG · Face and ID both visible"
                       onFile={handleUpload}
@@ -1176,6 +1066,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                       <div style={{ marginTop: '16px' }}>
                         <UploadBox
                           name="cogc"
+                        selectedFile={files["cogc"]}
                           label="Upload your CoGC (optional at this stage)"
                           hint="PDF, JPG or PNG · Max 5MB"
                           onFile={handleUpload}
@@ -1361,6 +1252,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                       <div style={{ marginTop: '16px' }}>
                         <UploadBox
                           name="certs"
+                        selectedFile={files["certs"]}
                           label="Upload certificate documents"
                           hint="You can upload a single PDF with all certificates"
                           onFile={handleUpload}
@@ -2135,7 +2027,7 @@ export default function NannyApplicationForm({existingApplicationId,initialConta
                     <button
                       className="btn-submit"
                       onClick={submitForm}
-                      disabled={submitting}
+                      disabled={submitting || !filesReady}
                     >
                       {submitting ? 'Submitting…' : 'Submit Application →'}
                     </button>

@@ -1,8 +1,10 @@
 import Nav from '@/components/Nav'
 import AuthVisual from '@/components/AuthVisual'
 import EmailOtpForm from '@/components/EmailOtpForm'
+import { redirect } from 'next/navigation'
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ role?: string; next?: string }> }) {
   const { role, next } = await searchParams
+  if (role === 'nanny') redirect('/become-a-nanny')
   return (
     <>
       <Nav />

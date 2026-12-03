@@ -2,26 +2,35 @@
 
 import {clientFetch} from '@/lib/client-request'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { useRouter } from 'next/navigation'
+import { redirect, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { seedNannyDraft } from '@/lib/use-nanny-draft'
 const subscribeReady = () => () => {}
 export default function EmailOtpForm({
   purpose,
   next = '/account',
   initialMessage = '',
   initialRole = 'parent',
+  initialEmail = '',
+  initialFullName = '',
+  applicationSignup = false,
+  onVerified,
 }: {
   purpose: 'login' | 'signup' | 'reset'
   next?: string
   initialMessage?: string
   initialRole?: 'parent' | 'nanny'
+  initialEmail?: string
+  initialFullName?: string
+  applicationSignup?: boolean
+  onVerified?: () => void
 }) {
   const signup = purpose === 'signup',
     reset = purpose === 'reset',
     router = useRouter()
   const ready = useSyncExternalStore(subscribeReady, () => true, () => false)
-  const [email, setEmail] = useState(''),
-    [fullName, setFullName] = useState(''),
+  const [email, setEmail] = useState(initialEmail),
+    [fullName, setFullName] = useState(initialFullName),
     [password, setPassword] = useState(''),
     [showPassword, setShowPassword] = useState(false),
     [role, setRole] = useState(initialRole),
@@ -35,6 +44,7 @@ export default function EmailOtpForm({
     const timer = setTimeout(() => setWait(wait - 1), 1000)
     return () => clearTimeout(timer)
   }, [wait])
+  if (signup && role === 'nanny' && !applicationSignup) redirect('/become-a-nanny')
   async function requestCode() {
     setBusy(true)
     setError('')
@@ -79,6 +89,7 @@ export default function EmailOtpForm({
         return
       }
       router.push(data.next)
+      onVerified?.()
       router.refresh()
     } catch {
       setError('Could not connect. Please try again.')
@@ -128,7 +139,27 @@ export default function EmailOtpForm({
       </div>
       {!challenge ? (
         <>
-          {signup && (
+          {signup && !applicationSignup && (
+            <fieldset className="signup-roles" disabled={!ready}>
+              <legend>I am a</legend>
+              <div className="signup-role-row">
+                {[
+                  { value: 'parent', label: 'Parent', hint: 'Booking childcare' },
+                  { value: 'nanny', label: 'Nanny', hint: 'Applying to join' },
+                ].map(r => <label className="signup-role" key={r.value}>
+                  <input type="radio" name="role" checked={role === r.value} onChange={() => {
+                    if (r.value === 'nanny') {
+                      seedNannyDraft(fullName, email)
+                      setRole('nanny')
+                    } else setRole('parent')
+                  }} />
+                  <span>{r.label}</span><small>{r.hint}</small>
+                </label>)}
+              </div>
+            </fieldset>
+          )}
+          {applicationSignup && <p className="signup-details">Your application already includes <strong>{fullName}</strong> and <strong>{email}</strong>. Choose a password and verify this email to open your nanny account.</p>}
+          {signup && !applicationSignup && (
             <div className="field">
               <label htmlFor="auth-name">Full name</label>
               <input
@@ -142,7 +173,7 @@ export default function EmailOtpForm({
               />
             </div>
           )}
-          <div className="field">
+          {!applicationSignup && <div className="field">
             <label htmlFor="auth-email">Email</label>
             <input
               id="auth-email"
@@ -156,7 +187,7 @@ export default function EmailOtpForm({
               maxLength={200}
               required
             />
-          </div>
+          </div>}
           <div className="field">
             <div className="login-label-row">
               <label htmlFor="auth-password">
@@ -191,29 +222,7 @@ export default function EmailOtpForm({
               <p className="field-hint">Use at least 12 characters.</p>
             )}
           </div>
-          {signup && (
-            <fieldset className="signup-roles" disabled={!ready}>
-              <legend>I am a</legend>
-              <div className="signup-role-row">
-                {[
-                  { value: 'parent', label: 'Parent', hint: 'Booking childcare' },
-                  { value: 'nanny', label: 'Nanny', hint: 'Applying to join' },
-                ].map((r) => (
-                  <label className="signup-role" key={r.value}>
-                    <input
-                      type="radio"
-                      name="role"
-                      checked={role === r.value}
-                      onChange={() => setRole(r.value === 'nanny' ? 'nanny' : 'parent')}
-                    />
-                    <span>{r.label}</span>
-                    <small>{r.hint}</small>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {signup && role === 'nanny' && <p className="field-hint">First <Link href="/become-a-nanny">complete your nanny application and accept the agreement</Link>, then register using that same email. Your application and activation status will appear in your nanny portal.</p>}
+
         </>
       ) : (
         <div className="field">
@@ -275,7 +284,7 @@ export default function EmailOtpForm({
               setError('')
             }}
           >
-            Change email
+            {applicationSignup ? 'Back to account setup' : 'Change email'}
           </button>
         </div>
       )}

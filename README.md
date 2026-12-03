@@ -93,9 +93,11 @@ Guest request confirmation includes a private tracking link and optional signup.
 
 ### Application emails and signed agreements
 
-The received and approved emails use the supplied templates. To send approval emails, upload the final **blank agreement PDF** to the private `nanny-documents` bucket and set `NANNY_AGREEMENT_STORAGE_PATH` to its path. Enable `EMAIL_DELIVERY_MODE=send` and configure either SMTP (`EMAIL_PROVIDER=smtp`, `EMAIL`, `EMAIL_APP_PASSWORD`) or Resend (`EMAIL_PROVIDER=resend` and its verified sender/key). SMTP uses the authenticated sender address; `npm run email:verify` checks SMTP authentication without sending a message. `RESEND_FROM_EMAIL` selects the verified sender and `RESEND_REPLY_TO_EMAIL` configures the default reply address. Approval emails attach the PDF and set Reply-To to `hello@vacaynanny.net` so the nanny can return the signed copy.
+Nanny onboarding now runs on the website: choosing Nanny opens the application, which saves answers, agreement details, visited steps and selected documents on the same browser/device. The submitted name and email are reused for inline account creation and email verification. Existing account contact details prefill the application. Drafts do not sync across devices; browser storage errors are visible.
 
-Approval no longer publishes a profile. An administrator opens the application, uploads the returned signed PDF, confirms they have reviewed it, then activates the profile. Reviewer and timestamp are recorded; the database prevents publication without this review. Existing active profiles are preserved. A review draft has now been authored in PDF and editable DOCX form under `artifacts/agreements/`, with source in `docs/legal/`. It proposes commercial terms and keeps actual registration/insurance details open. It is not configured as the official attachment; complete business/legal review before issuing an approved PDF and enabling approval-email delivery.
+After application approval, the nanny and witness sign electronically in the nanny portal. The server generates a completed copy from the original agreement, saved identity/payout details, explicit signatures and verified account/time evidence. The copy stays in private Storage and uses the existing owner review and activation gates. Approval emails link to the portal; downloading, completing and uploading a PDF is no longer required. See [portal operations](docs/portal-operations.md) for storage, privacy and review details.
+
+Configure email delivery with SMTP or Resend as described in `.env.example`. No database migration is required for this onboarding update; it uses the existing agreement acceptance, submission, audit and review records.
 
 ### Validation
 

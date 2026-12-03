@@ -549,6 +549,7 @@ async function main() {
       res.end('true')
       return
     }
+    if(!reviewMode && url.pathname==='/__online-agreement-fixture'){const a=(tables.nanny_applications as Array<Record<string,unknown>>).find(a=>a.id===ownApplicationId)!;a.agreement_reviewed_at=url.searchParams.get('enabled')==='1'?null:created;a.agreement_signed_path=url.searchParams.get('enabled')==='1'?null:`${ownApplicationId}/agreements/reviewed.pdf`;res.end('{}');return}
     if(url.pathname==='/__unverified-nanny-fixture'){const u=users.find(u=>u.id===nannyUserId)!;u.email_confirmed_at=url.searchParams.get('enabled')==='1'?null as unknown as string:created;res.end('{}');return}
     if(!reviewMode&&url.pathname==='/__reset-ops-fixture'){for(const task of tables.ops_tasks as Array<Record<string,unknown>>)Object.assign(task,{status:'open',assigned_to:null,due_at:null,resolved_at:null});res.end('{}');return}
     if(url.pathname==='/__owner-fixture'){operatorOwner=url.searchParams.get('enabled')!=='0';res.end('{}');return}

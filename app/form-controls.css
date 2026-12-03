@@ -58,3 +58,12 @@ body textarea:focus-visible, body input:focus-visible {outline-color:#476b54;}
 
 .contact-grid > *, .contact-form, .contact-aside, .contact-channel {min-width:0; max-width:100%;}
 .contact-channel, .contact-channel a, .contact-channel span, .contact-note {overflow-wrap:anywhere; white-space:normal;}
+
+.draft-status { padding:12px 14px; border:1px solid #b9cdb8; border-radius:8px; background:#edf4e9; color:#244c35; font-size:.82rem; }
+.agreement-inline-text { max-height:420px; overflow:auto; overscroll-behavior:contain; padding:12px; border:1px solid #c6cfc6; border-radius:8px; background:#fffdf8; color:#17324d; }
+.agreement-inline-text section + section { margin-top:24px; }
+.agreement-inline-text pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.85rem; line-height:1.7; }
+.signup-details { overflow-wrap:anywhere; }
+.auth-card input { color-scheme:light; color:#17324d; caret-color:#17324d; }
+.online-signature { display:grid; gap:18px; }
+.online-signature .signature-preview { font:italic 1.4rem Georgia,serif; color:#17324d; overflow-wrap:anywhere; padding:12px; border-bottom:1px solid #7c8c99; }

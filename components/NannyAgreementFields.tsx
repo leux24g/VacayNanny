@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
-import { NANNY_AGREEMENT_PDF, TIER_COMMISSION, type AgreementFields } from '@/lib/nanny-agreement-rules'
+import { TIER_COMMISSION, type AgreementFields } from '@/lib/nanny-agreement-rules'
+import AgreementText from './AgreementText'
 
 export default function NannyAgreementFields({ value, onChange, legalName }: {
   value: AgreementFields
@@ -13,10 +13,7 @@ export default function NannyAgreementFields({ value, onChange, legalName }: {
     <fieldset className="agreement-fields">
       <legend>Nanny agreement &amp; payout details</legend>
       <p>Read the full agreement before accepting. Your legal name, identity number, phone and email come from this application. An account can be created only after your application and acceptance are saved.</p>
-      <div className="booking-actions">
-        <Link href="/nanny-agreement" target="_blank" rel="noopener noreferrer" className="btn-ghost">Read the full agreement</Link>
-        <a href={NANNY_AGREEMENT_PDF} download className="btn-ghost">Download agreement PDF</a>
-      </div>
+      <details className="padded-disclosure"><summary>Read the full agreement</summary><AgreementText /></details>
       <details className="agreement-commercial padded-disclosure">
         <summary>Commission and payout terms</summary>
         <table><caption>Rates in the supplied agreement</caption><thead><tr><th scope="col">Approved tier</th><th scope="col">Platform commission</th><th scope="col">Nanny share</th></tr></thead><tbody>
@@ -30,7 +27,7 @@ export default function NannyAgreementFields({ value, onChange, legalName }: {
       {value.payoutMethod === 'bank' && <div className="field"><label htmlFor="payout-bank">Bank name</label><input id="payout-bank" value={value.payoutBankName} onChange={e => field('payoutBankName', e.target.value)} maxLength={100} required /></div>}
       <div className="field"><label htmlFor="payout-number">{value.payoutMethod === 'bank' ? 'Bank account number' : 'M-Pesa number'}</label><input id="payout-number" type={value.payoutMethod === 'bank' ? 'text' : 'tel'} value={value.payoutAccountNumber} onChange={e => field('payoutAccountNumber', e.target.value)} maxLength={40} required aria-describedby="payout-privacy" /><p id="payout-privacy" className="field-hint">Stored privately for verification. Never enter a PIN, password or verification code.</p></div>
       <label className="agreement-consent"><input type="checkbox" checked={value.agreementAccepted} onChange={e => field('agreementAccepted', e.target.checked)} required /><span>I have read and understood the Nanny Code of Conduct &amp; Marketplace Participation Agreement, including the commission and payout terms, and I accept it. I confirm that my details are accurate and that I have had the opportunity to ask questions and keep a copy.</span></label>
-      <p className="field-hint">Your acceptance is recorded with the agreement version and date. A completed, signed and witnessed PDF and administrator verification are still required before your profile is activated for family bookings. Approved tier, approval date and VacayNanny representative details are completed by our team.</p>
+      <p className="field-hint">Your acceptance is recorded with the agreement version and date. After application approval, you and your witness sign online in your nanny portal. We create your completed copy automatically. Our team reviews it before profile activation.</p>
     </fieldset>
   )
 }

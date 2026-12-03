@@ -467,7 +467,7 @@ input:not([type]),input[type="text"],input[type="email"],input[type="password"],
   transition:border-color 0.2s,background 0.2s;
   appearance:none;
   -webkit-appearance:none;
-  color-scheme:dark;
+  color-scheme:light;
 }
 input::placeholder,textarea::placeholder { color:var(--text-muted); }
 input:focus,select:focus,textarea:focus { border-color:var(--coral);background:rgba(232,113,74,0.06); }
@@ -479,7 +479,7 @@ select {
   cursor:pointer;
 }
 select option { background:var(--bg);color:var(--deep); }
-/* Keep dark theme when browser autofill paints fields white/blue */
+/* Keep autofilled personal details readable on the light form surfaces. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -488,8 +488,7 @@ select:-webkit-autofill,
 textarea:-webkit-autofill {
   -webkit-text-fill-color:var(--deep) !important;
   caret-color:var(--deep);
-  box-shadow:0 0 0 1000px #0b1822 inset !important;
-  transition:background-color 99999s ease-in-out 0s;
+  box-shadow:0 0 0 1000px #fffdf8 inset !important;
   border:1px solid var(--input-border);
 }
 textarea { resize:vertical;min-height:100px; }

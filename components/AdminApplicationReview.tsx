@@ -392,7 +392,7 @@ export default function AdminApplicationReview({
         <div className="form-card">
           <h3>Signed agreement & activation</h3>
           <p className="ops-note">
-            Approval emails include the agreement. A profile stays unpublished until the
+            Approval emails link to online signing. A profile stays unpublished until the
             signed copy has been received and reviewed.
           </p>
           {application.agreement_reviewed_at ? (

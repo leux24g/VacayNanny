@@ -6,7 +6,6 @@ import {
   escapeHtml,
   emailLogo,
 } from '@/lib/application-email-templates'
-import { loadNannyAgreement } from '@/lib/nanny-agreement'
 
 const ADMIN_EMAIL = 'vacaynannybookings@gmail.com'
 const FROM_ADDRESS = 'VacayNanny <noreply@vacaynanny.net>'
@@ -296,7 +295,6 @@ export async function sendApplicationStatusEmail(data: {
         ),
         text: `Hi ${escapeHtml(data.fullName)}, we are not able to approve your application at this time. Please contact vacaynannybookings@gmail.com if you have questions.`,
       }
-  const attachments = approved ? [await loadNannyAgreement()] : undefined
   const result = await sendOrSkip({
     from: FROM_ADDRESS,
     to: data.email,
@@ -305,7 +303,6 @@ export async function sendApplicationStatusEmail(data: {
       ? 'Your VacayNanny application is approved: agreement to sign'
       : 'Update on your VacayNanny application',
     ...content,
-    attachments,
     applicationApprovalId: approved ? data.applicationId : undefined,
     applicationStatus:data.applicationId ? {id:data.applicationId,status:data.status,version:data.decisionVersion} : undefined,
   })

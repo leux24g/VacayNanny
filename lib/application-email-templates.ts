@@ -15,7 +15,7 @@ export function emailLogo() {
 }
 
 const agreementIntroduction =
-  'Attached to this email is your VacayNanny Nanny Code of Conduct and Marketplace Participation Agreement.'
+  'Your VacayNanny Nanny Code of Conduct and Marketplace Participation Agreement is ready in your nanny portal.'
 
 function paragraphHtml(paragraph: string) {
   if (paragraph === 'Kind regards,\nThe VacayNanny Team') {
@@ -52,8 +52,9 @@ export function applicationApprovedTemplate(name: string) {
     'Good news! Your VacayNanny application has been reviewed and approved.',
     'We are pleased to welcome you to the VacayNanny nanny community.',
     'Before your profile can be published and you can start receiving booking requests, there is one final step.',
-    'Attached to this email is your VacayNanny Nanny Code of Conduct and Marketplace Participation Agreement. This document outlines the professional standards, child-safeguarding requirements, dress code, tier benefits, payment arrangements and responsibilities expected of every nanny on our platform.',
-    'Please take time to read through the agreement carefully, complete the required details, sign it and send the signed copy back to us by replying to this email with the completed document attached.',
+    'Your VacayNanny Nanny Code of Conduct and Marketplace Participation Agreement is ready in your nanny portal. It outlines the professional standards, child-safeguarding requirements, dress code, tier benefits, payment arrangements and responsibilities expected of every nanny on our platform.',
+    'Sign in to your nanny portal, open Application & agreement, read the agreement and complete the electronic signatures with your witness. The entire process is online; you do not need to download, print or upload a document. Your completed copy will be available in your portal.',
+    `Open your nanny portal: ${siteUrl('/nanny#nanny-onboarding')}`,
     'Once we receive and review your signed agreement, we will activate your nanny profile and notify you when it is live and visible to families.',
     'We look forward to having you as part of the VacayNanny community and working together to provide families with safe, reliable and quality childcare.',
     'Welcome aboard!',
