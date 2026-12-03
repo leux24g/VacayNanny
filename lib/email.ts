@@ -445,9 +445,9 @@ function eventCopy(
   switch (event) {
     case 'matched':
       return {
-        parentSubject: `We've received your request: ${ctx.nannyName || 'a nanny'} proposed for ${ctx.destination}`,
-        parentBody: `<h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;color:#17324D;">Request received</h2>
-          <p style="color:rgba(23,50,77,0.65);line-height:1.6;">Hi ${ctx.parentName}, we've received your booking request and proposed ${ctx.nannyName || 'a VacayNanny'} for your trip. Open your account to confirm the match.</p>
+        parentSubject: `Your nanny match is ready: ${ctx.nannyName || 'a nanny'} for ${ctx.destination}`,
+        parentBody: `<h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;color:#17324D;">Review your proposed nanny</h2>
+          <p style="color:rgba(23,50,77,0.65);line-height:1.6;">Hi ${ctx.parentName}, we’ve proposed ${ctx.nannyName || 'a VacayNanny'} for your trip to ${ctx.destination}. Review the nanny’s profile and confirm the match in your account.</p>
           ${details}
           <p><a href="${familyLink}" style="color:#E8714A;">Confirm in your account →</a></p>`,
         nannySubject: `New placement proposed: ${ctx.destination}`,

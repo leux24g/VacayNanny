@@ -163,6 +163,20 @@ async function newBooking(nannyId: string | null, needed = '1', offset = 30, tie
   assert.ifError(error)
   return id
 }
+test('a status change cannot propose an unassigned nanny; real assignment and retries queue one match', async () => {
+  const id = await newBooking(null)
+  await assert.rejects(applyBookingMutation(db, id, { action: 'set_status', status: 'matched' }, { id: operator }), /Assign a nanny before/)
+  const pending = await db.from('bookings').select('status,version').eq('id', id).single()
+  assert.ifError(pending.error); assert.equal(pending.data!.status, 'pending'); assert.equal(pending.data!.version, 0)
+  assert.equal((await db.from('workflow_jobs').select('id').like('dedupe_key', `booking:${id}:%`)).data!.length, 0)
+  const nanny = await newNanny()
+  await applyBookingMutation(db, id, { action: 'assign', nannyId: nanny.id }, { id: operator })
+  await applyBookingMutation(db, id, { action: 'assign', nannyId: nanny.id }, { id: operator })
+  const matched = await db.from('bookings').select('status,nanny_id').eq('id', id).single()
+  assert.ifError(matched.error); assert.equal(matched.data!.status, 'matched'); assert.equal(matched.data!.nanny_id, nanny.id)
+  const events = await db.from('workflow_jobs').select('id,payload').like('dedupe_key', `booking:${id}:%`)
+  assert.ifError(events.error); assert.equal(events.data!.length, 1); assert.equal(events.data![0].payload.event, 'matched')
+})
 test('profile email cannot be forged through the real authenticated Data API', async () => {
   const result = await client
     .from('profiles')

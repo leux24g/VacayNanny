@@ -769,10 +769,11 @@ export default function AdminClient({
                               key={status}
                               value={status}
                               disabled={
-                                status === 'completed' && b.status !== 'completed'
+                                (status === 'completed' && b.status !== 'completed') ||
+                                (status === 'matched' && !b.nanny_id)
                               }
                             >
-                              {statusLabel(status)}
+                              {status === 'matched' && !b.nanny_id ? 'Matched — assign a nanny first' : statusLabel(status)}
                             </option>
                           ))}
                         </select>

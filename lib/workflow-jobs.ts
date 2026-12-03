@@ -173,6 +173,8 @@ async function processJob(db: SupabaseClient, job: WorkflowJob) {
         })
     } else if (job.kind === 'booking_event') {
       const source = payload.booking as Booking
+      // A status-only change must never announce a proposal without a nanny.
+      if (payload.event === 'matched' && !source.nanny_id) return
       const latest = await loadBooking(db,source.id)
       if (source.version !== undefined && latest.version !== source.version) return
       await fireEvent(

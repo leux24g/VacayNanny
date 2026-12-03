@@ -613,6 +613,9 @@ async function applyBookingMutationOnce(
           break
         }
         case 'matched':
+          if (!booking.nanny_id) {
+            throw new BookingActionError('Assign a nanny before marking this request as matched.', 409)
+          }
           event = 'matched'
           break
         case 'in_progress':
